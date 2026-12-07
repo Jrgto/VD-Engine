@@ -2,7 +2,7 @@
 pytest>=8
 pytest-cov>=5
 pytest-timeout>=2.3
-ruff>=0.9
+ruff>=0.17.6
 mypy>=1.14
 pip-tools>=7.4
 pre-commit>=4
