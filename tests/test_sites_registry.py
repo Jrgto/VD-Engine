@@ -39,7 +39,7 @@ def _services() -> SiteServices:
 
 
 WRAPPED_HTML = (
-    '<div data-embed="aHR0cHM6Ly9lbWJlZC5leGFtcGxlLmNvbS9lL2FiYw==" data-name="Servidor"></div>'
+    '<div data-embed="aHR0cHM6Ly9lbWJlZC5leGFtcGxlLmNvbS9lL2FiYw==" data-name="Servidor"></div>' # pragma: allowlist secret
 )
 JPEG_HTML = (
     "<html><script>var source='https://cdn.example.com/playlist.m3u8';"
