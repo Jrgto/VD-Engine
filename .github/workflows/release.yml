@@ -1,0 +1,144 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Construir y verificar
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Instalar ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Instalar el proyecto y dependencias de desarrollo
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          pip install build
+
+      - name: Comprobar que el tag coincide con la versión
+        run: |
+          python - <<'PY'
+          import os
+          import pathlib
+          import re
+          import sys
+
+          sys.stdout.reconfigure(encoding="utf-8")
+          version = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+          pyproject = pathlib.Path("pyproject.toml").read_text(encoding="utf-8")
+          package = pathlib.Path("vd/__init__.py").read_text(encoding="utf-8")
+          project_match = re.search(r'^version = "([^"]+)"', pyproject, re.MULTILINE)
+          package_match = re.search(r'^__version__ = "([^"]+)"', package, re.MULTILINE)
+          if not project_match or not package_match:
+              sys.exit("No se pudo leer la versión del proyecto")
+          found = {project_match.group(1), package_match.group(1)}
+          if found != {version}:
+              sys.exit(
+                  f"El tag v{version} no coincide con "
+                  f"pyproject.toml={project_match.group(1)} y "
+                  f"vd/__init__.py={package_match.group(1)}"
+              )
+          print(f"Version {version} verificada")
+          PY
+
+      - name: Revisar estilo, tipos y pruebas
+        run: |
+          ruff check vd tests
+          ruff format --check vd tests
+          mypy
+          lint-imports
+          pytest --cov=vd --cov-report=term-missing --cov-fail-under=95
+
+      - name: Construir sdist y wheel
+        run: python -m build
+
+      - name: Verificar el wheel
+        run: |
+          python -m pip install --no-deps --force-reinstall dist/*.whl
+          vd --version
+
+      - name: Generar checksums
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS
+
+      - name: Guardar los artefactos
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    name: Publicar en GitHub
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 10
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v7
+
+      - name: Descargar los artefactos
+        uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+
+      - name: Extraer las notas del CHANGELOG
+        run: |
+          python - <<'PY' > release-notes.md
+          import os
+          import pathlib
+          import re
+          import sys
+
+          sys.stdout.reconfigure(encoding="utf-8")
+          version = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+          changelog = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+          pattern = re.compile(
+              rf"^##\s+{re.escape(version)}\b.*?(?=^##\s|\Z)",
+              re.MULTILINE | re.DOTALL,
+          )
+          match = pattern.search(changelog)
+          if not match:
+              sys.exit(f"No hay una sección '## {version}' en CHANGELOG.md")
+          section = match.group(0).strip().split("\n", 1)
+          notes = section[1].strip() if len(section) > 1 else ""
+          if not notes:
+              sys.exit(f"La sección '## {version}' de CHANGELOG.md está vacía")
+          print(notes)
+          PY
+
+      - name: Crear la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "vd $GITHUB_REF_NAME" \
+            --notes-file release-notes.md \
+            --verify-tag

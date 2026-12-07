@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("vd-theme");
+        const preferred =
+          saved === "dark" || saved === "light"
+            ? saved
+            : window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light";
+        document.documentElement.dataset.theme = preferred;
+      } catch {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+  <title>vd · descargador</title>
+  <link rel="stylesheet" href="/static/css/base.css?v={{ version }}">
+  <link rel="stylesheet" href="/static/css/layout.css?v={{ version }}">
+  <link rel="stylesheet" href="/static/css/components.css?v={{ version }}">
+  <link rel="stylesheet" href="/static/css/features.css?v={{ version }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">vd</span>
+      <span class="tagline">descargador y conversor</span>
+    </div>
+    <div class="topbar-actions">
+      <span class="version" id="version">…</span>
+      <button
+        type="button"
+        class="theme-toggle"
+        id="theme-toggle"
+        aria-label="Activar modo oscuro"
+        title="Activar modo oscuro"
+      >
+        <svg
+          class="icon-moon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+        <svg
+          class="icon-sun"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <nav class="tabs" role="tablist" aria-label="Secciones">
+      <button type="button" class="tab active" id="tab-download" data-panel="download" role="tab" aria-selected="true" aria-controls="panel-download">Descargar</button>
+      <button type="button" class="tab" id="tab-convert" data-panel="convert" role="tab" aria-selected="false" aria-controls="panel-convert">Convertir</button>
+      <button type="button" class="tab" id="tab-check" data-panel="check" role="tab" aria-selected="false" aria-controls="panel-check">Diagnóstico</button>
+      <button type="button" class="tab" id="tab-history" data-panel="history" role="tab" aria-selected="false" aria-controls="panel-history">Historial</button>
+      <button type="button" class="tab" id="tab-schedules" data-panel="schedules" role="tab" aria-selected="false" aria-controls="panel-schedules">Programaciones</button>
+    </nav>
+
+    <section id="panel-download" class="panel" role="tabpanel" aria-labelledby="tab-download">
+      <form id="download-form" class="card">
+        <div class="field">
+          <label for="url">URL del video</label>
+          <div class="row">
+            <input id="url" type="text" placeholder="https://..." autocomplete="off" spellcheck="false" required>
+            <button type="button" class="secondary" id="paste-url">Pegar</button>
+            <button type="button" class="secondary" id="probe-button">Analizar</button>
+          </div>
+          <p class="hint">Analizar es opcional: si no lo haces, se descarga la mejor calidad.</p>
+        </div>
+
+        <div class="tags-toggle-row">
+          <button
+            type="button"
+            class="link tags-toggle"
+            id="tags-toggle"
+            aria-expanded="false"
+            aria-controls="tags-section"
+          >
+            <span id="tags-toggle-icon" aria-hidden="true">+</span>
+            <span id="tags-toggle-label">Añadir etiquetas y género</span>
+          </button>
+        </div>
+
+        <div class="preset-row">
+          <div class="field">
+            <label for="download-preset">Preset de descarga (se aplica al elegirlo)</label>
+            <select id="download-preset">
+              <option value="">Sin preset</option>
+            </select>
+          </div>
+          <div class="actions">
+            <button type="button" class="secondary small" id="download-preset-apply">Aplicar</button>
+            <button type="button" class="secondary small" id="download-preset-save">Guardar…</button>
+            <button type="button" class="link danger" id="download-preset-delete">Borrar</button>
+          </div>
+        </div>
+
+        <div id="tags-section" class="tags-section" hidden>
+          <div class="field">
+            <label for="tags-input">Etiquetas</label>
+            <div class="tag-editor">
+              <div id="tags-chips" class="chips"></div>
+              <input
+                id="tags-input"
+                type="text"
+                list="tag-options"
+                placeholder="meme, tutorial, gameplay…"
+                autocomplete="off"
+              >
+            </div>
+            <datalist id="tag-options"></datalist>
+            <p class="hint">Escribe una etiqueta y pulsa Enter o coma. Puedes elegir las que ya usaste.</p>
+          </div>
+          <div class="grid">
+            <div class="field">
+              <label for="genre-input">Género (opcional)</label>
+              <input id="genre-input" type="text" list="genre-options" placeholder="Comedia, Drama…">
+              <datalist id="genre-options"></datalist>
+            </div>
+            <div class="field">
+              <label class="check">
+                <input type="checkbox" id="embed-tags"> Guardar etiquetas en el MP4
+              </label>
+              <p class="hint">Solo MP4/M4A. Si falla, las etiquetas siguen en el historial.</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="probe-result" class="probe-result" hidden>
+          <div class="probe-title">
+            <strong id="probe-title"></strong>
+            <span id="probe-meta" class="muted"></span>
+          </div>
+          <div class="grid">
+            <div class="field">
+              <label for="quality">Calidad</label>
+              <select id="quality"></select>
+            </div>
+          </div>
+          <div class="field subtitle-field">
+            <div class="subtitle-head">
+              <span class="field-label">Subtítulos</span>
+              <div class="subtitle-actions">
+                <button type="button" class="secondary small" id="subtitles-select-all">Seleccionar todos</button>
+                <button type="button" class="secondary small" id="subtitles-select-none">Ninguno</button>
+              </div>
+            </div>
+            <div id="subtitle-tracks-container" class="subtitle-tracks"></div>
+            <p class="hint" id="subtitle-empty" hidden>No hay subtítulos disponibles para este vídeo.</p>
+            <div class="grid subtitle-options" id="subtitle-options" hidden>
+              <div class="field">
+                <label for="subtitle-format">Formato de subtítulos</label>
+                <select id="subtitle-format">
+                  <option value="best">Mejor disponible</option>
+                  <option value="vtt">WebVTT (.vtt)</option>
+                  <option value="srt">SubRip (.srt)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="check">
+                  <input type="checkbox" id="embed-subtitles">
+                  Incrustar subtítulos en el vídeo
+                </label>
+                <p class="hint">Solo para vídeo; se ignora al descargar solo audio.</p>
+              </div>
+            </div>
+          </div>
+          <div id="playlist-box" class="playlist-box" hidden>
+            <p class="hint" id="playlist-summary" role="status" aria-live="polite"></p>
+            <div class="playlist-modes">
+              <label class="check">
+                <input type="radio" name="playlist-mode" value="single" checked>
+                Solo este vídeo
+              </label>
+              <label class="check">
+                <input type="radio" name="playlist-mode" value="all">
+                Toda la lista
+              </label>
+              <label class="check">
+                <input type="radio" name="playlist-mode" value="items">
+                Entradas seleccionadas
+              </label>
+            </div>
+            <div id="playlist-entries" class="chips playlist-entries"></div>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="field">
+            <label for="output">Carpeta de salida</label>
+            <div class="row">
+              <input id="output" type="text" spellcheck="false">
+              <button type="button" class="secondary" id="browse-output">Examinar</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="cookies">Cookies</label>
+            <select id="cookies">
+              <option value="">Automático (según la URL)</option>
+              <option value="none">Sin cookies</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="server">Servidor de segmentos (opcional)</label>
+          <input id="server" type="text" placeholder="Automático (prioriza el proxy del propio host)">
+          <p class="hint">Solo se usa en proveedores con varias fuentes; en el resto se ignora.</p>
+        </div>
+
+        <label class="check"><input type="checkbox" id="audio"> Solo audio (MP3)</label>
+        <label class="check" title="Omitir los vídeos que ya están en el archivo de descargas de la carpeta de salida">
+          <input type="checkbox" id="only-new"> Solo nuevos (omitir ya descargados)
+        </label>
+        <div class="field">
+          <label for="schedule-at">Programar descarga (opcional)</label>
+          <input id="schedule-at" type="datetime-local">
+          <p class="hint">Déjalo vacío para descargar ahora. La cola se conserva aunque cierres la web.</p>
+        </div>
+        <p class="hint">El proveedor de HLS envuelto prioriza el proxy del propio host y, si falla, prueba el resto de fuentes. Si el archivo ya existe, se guarda como «nombre (1)» sin sobrescribirlo. «Solo nuevos» mantiene un archivo <code>.vd-archive.txt</code> en la carpeta de salida.</p>
+
+        <div class="actions">
+          <button type="submit" class="primary" id="download-button">Descargar</button>
+          <button type="button" class="secondary" id="schedule-download-button">Programar recurrente</button>
+        </div>
+      </form>
+
+      <div class="job-card" id="download-job" hidden>
+        <div class="job-head">
+          <span class="job-status" id="download-status" role="status" aria-live="polite">En cola</span>
+          <span class="job-message" id="download-message"></span>
+          <button type="button" class="link danger" id="download-cancel" hidden>Cancelar</button>
+        </div>
+        <div class="progress"><div class="bar" id="download-bar"></div></div>
+        <pre class="log" id="download-log"></pre>
+      </div>
+    </section>
+
+    <section id="panel-convert" class="panel" role="tabpanel" aria-labelledby="tab-convert" hidden>
+      <form id="convert-form" class="card">
+        <div class="preset-row">
+          <div class="field">
+            <label for="convert-preset">Preset de conversión (se aplica al elegirlo)</label>
+            <select id="convert-preset">
+              <option value="">Sin preset</option>
+            </select>
+          </div>
+          <div class="actions">
+            <button type="button" class="secondary small" id="convert-preset-apply">Aplicar</button>
+            <button type="button" class="secondary small" id="convert-preset-save">Guardar…</button>
+            <button type="button" class="link danger" id="convert-preset-delete">Borrar</button>
+          </div>
+        </div>
+
+        <div class="field" id="convert-single-field">
+          <label for="convert-path">Archivo</label>
+          <div class="row">
+            <input id="convert-path" type="text" placeholder="C:\ruta\video.mp4" spellcheck="false" required>
+            <button type="button" class="secondary" id="browse-file">Examinar</button>
+          </div>
+        </div>
+
+        <label class="check">
+          <input type="checkbox" id="convert-batch"> Convertir varios archivos
+        </label>
+        <div class="field" id="convert-batch-field" hidden>
+          <label for="convert-paths">Archivos (uno por línea)</label>
+          <textarea id="convert-paths" rows="4" spellcheck="false" placeholder="C:\ruta\a.mp4&#10;C:\ruta\b.mkv"></textarea>
+          <div class="row">
+            <button type="button" class="secondary" id="browse-files">Añadir archivos…</button>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="field">
+            <label for="convert-action">Acción</label>
+            <select id="convert-action">
+              <option value="resolution">Cambiar resolución</option>
+              <option value="format">Cambiar formato</option>
+              <option value="audio">Extraer audio</option>
+              <option value="compress">Comprimir</option>
+              <option value="trim">Recortar</option>
+              <option value="info">Ver información</option>
+            </select>
+          </div>
+          <div class="field" id="convert-value-field">
+            <label for="convert-value">Valor</label>
+            <select id="convert-value"></select>
+          </div>
+          <div class="field trim-field" id="trim-start-field" hidden>
+            <label for="trim-start">Inicio (s)</label>
+            <input id="trim-start" type="number" min="0" step="0.1" value="0">
+          </div>
+          <div class="field trim-field" id="trim-end-field" hidden>
+            <label for="trim-end">Fin (s)</label>
+            <input id="trim-end" type="number" min="0" step="0.1">
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="field">
+            <label for="convert-output">Carpeta de salida (opcional)</label>
+            <div class="row">
+              <input id="convert-output" type="text" spellcheck="false" placeholder="Junto al archivo original">
+              <button type="button" class="secondary" id="browse-convert-output">Examinar</button>
+            </div>
+            <p class="hint">Si la dejas vacía, el resultado se guarda junto al archivo original.</p>
+          </div>
+          <div class="field" id="convert-name-field">
+            <label for="convert-name">Nombre del resultado (opcional)</label>
+            <input id="convert-name" type="text" placeholder="Se usa el nombre del archivo original" autocomplete="off">
+            <p class="hint">Sin extensión. Si ya existe, se añade « (1)» para no sobrescribir.</p>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="primary" id="convert-button">Convertir</button>
+          <button type="button" class="secondary" id="schedule-convert-button">Programar recurrente</button>
+        </div>
+      </form>
+
+      <div class="card preview-card" id="convert-preview" hidden>
+        <div class="preview-head">
+          <h2>Vista previa</h2>
+          <button type="button" class="link" id="convert-preview-refresh">Actualizar</button>
+        </div>
+        <p class="hint" id="convert-preview-status" role="status"></p>
+
+        <div class="preview-block">
+          <h3>Archivo de origen</h3>
+          <dl class="preview-grid" id="convert-source"></dl>
+        </div>
+
+        <div class="preview-block preview-result">
+          <h3>Resultado aproximado</h3>
+          <dl class="preview-grid" id="convert-estimate"></dl>
+          <p class="hint" id="convert-estimate-note"></p>
+        </div>
+
+        <div class="preview-block" id="convert-metadata-block">
+          <h3>Metadatos del resultado</h3>
+          <div class="grid">
+            <div class="field">
+              <label for="convert-title">Título</label>
+              <input
+                id="convert-title"
+                type="text"
+                placeholder="Título del archivo"
+                autocomplete="off"
+              >
+            </div>
+            <div class="field">
+              <label for="convert-genre">Género</label>
+              <input
+                id="convert-genre"
+                type="text"
+                list="genre-options"
+                placeholder="Comedia, Drama…"
+                autocomplete="off"
+              >
+            </div>
+          </div>
+          <div class="field">
+            <label for="convert-tags-input">Etiquetas</label>
+            <div class="tag-editor">
+              <div id="convert-tags-chips" class="chips"></div>
+              <input
+                id="convert-tags-input"
+                type="text"
+                list="tag-options"
+                placeholder="meme, tutorial…"
+                autocomplete="off"
+              >
+            </div>
+            <p class="hint">Escribe una etiqueta y pulsa Enter o coma. Se guardarán en el archivo resultante.</p>
+          </div>
+          <div class="grid">
+            <div class="field">
+              <label for="convert-rating">Clasificación</label>
+              <select id="convert-rating">
+                <option value="">Sin clasificación</option>
+                <option value="20">1 estrella</option>
+                <option value="40">2 estrellas</option>
+                <option value="60">3 estrellas</option>
+                <option value="80">4 estrellas</option>
+                <option value="99">5 estrellas</option>
+              </select>
+            </div>
+            <p class="hint" id="convert-embed-hint"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="job-card" id="convert-job" hidden>
+        <div class="job-head">
+          <span class="job-status" id="convert-status" role="status" aria-live="polite">En cola</span>
+          <span class="job-message" id="convert-message"></span>
+          <button type="button" class="link danger" id="convert-cancel" hidden>Cancelar</button>
+        </div>
+        <div class="progress"><div class="bar" id="convert-bar"></div></div>
+        <pre class="log" id="convert-log"></pre>
+      </div>
+    </section>
+
+    <section id="panel-check" class="panel" role="tabpanel" aria-labelledby="tab-check" hidden>
+      <div class="card">
+        <p class="muted">Comprueba dependencias, carpetas y el estado de YouTube.</p>
+        <div class="actions">
+          <button type="button" class="primary" id="check-button">Ejecutar diagnóstico</button>
+        </div>
+        <pre id="check-output" class="log" hidden></pre>
+      </div>
+
+      <div class="card">
+        <div class="history-header">
+          <h2>Actualizaciones</h2>
+          <button type="button" class="link" id="update-check-button">Comprobar yt-dlp</button>
+        </div>
+        <p class="hint" id="update-status" role="status" aria-live="polite">
+          Consultando la última versión de yt-dlp…
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="history-header">
+          <h2>Limpieza</h2>
+        </div>
+        <p class="muted">
+          Borra cachés HLS y restos temporales de la carpeta de descargas. Nunca toca los
+          archivos finales.
+        </p>
+        <div class="history-controls">
+          <div class="field">
+            <label for="clean-age">Antigüedad mínima</label>
+            <select id="clean-age">
+              <option value="7d">7 días</option>
+              <option value="30d">30 días</option>
+              <option value="0">Todo</option>
+            </select>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" class="secondary" id="clean-preview">Simular</button>
+          <button type="button" class="link danger" id="clean-run">Limpiar ahora</button>
+        </div>
+        <p class="hint" id="clean-status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section id="panel-history" class="panel" role="tabpanel" aria-labelledby="tab-history" hidden>
+      <div class="card">
+        <div class="history-header">
+          <h2>Historial de descargas</h2>
+          <div class="actions">
+            <button type="button" class="link" id="download-history-refresh">Actualizar</button>
+            <button type="button" class="link danger" id="download-history-clear">Vaciar</button>
+          </div>
+        </div>
+
+        <div class="history-controls">
+          <div class="field">
+            <label for="history-search">Buscar</label>
+            <input
+              id="history-search"
+              type="search"
+              placeholder="Título, origen o género"
+              autocomplete="off"
+            >
+          </div>
+          <div class="field">
+            <label for="history-sort">Ordenar por</label>
+            <select id="history-sort">
+              <option value="recent">Más recientes</option>
+              <option value="oldest">Más antiguas</option>
+              <option value="title">Título</option>
+              <option value="size">Tamaño</option>
+              <option value="duration">Duración</option>
+              <option value="genre">Género</option>
+              <option value="tag">Etiqueta</option>
+              <option value="rating">Valoración</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="history-genre-filter">Género</label>
+            <select id="history-genre-filter">
+              <option value="">Todos</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="history-controls history-filters">
+          <div class="field">
+            <label for="history-date-from">Desde</label>
+            <input id="history-date-from" type="date">
+          </div>
+          <div class="field">
+            <label for="history-date-to">Hasta</label>
+            <input id="history-date-to" type="date">
+          </div>
+          <div class="field">
+            <label for="history-min-size">Tamaño mínimo (MB)</label>
+            <input id="history-min-size" type="number" min="0" step="0.1" placeholder="0">
+          </div>
+          <div class="field">
+            <label for="history-max-size">Tamaño máximo (MB)</label>
+            <input id="history-max-size" type="number" min="0" step="0.1" placeholder="Sin límite">
+          </div>
+          <div class="field">
+            <label for="history-min-rating">Valoración mínima</label>
+            <select id="history-min-rating">
+              <option value="">Todas</option>
+              <option value="20">1 estrella o más</option>
+              <option value="40">2 estrellas o más</option>
+              <option value="60">3 estrellas o más</option>
+              <option value="80">4 estrellas o más</option>
+              <option value="99">5 estrellas</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="history-export">
+          <span class="muted">Exportar resultados:</span>
+          <button type="button" class="secondary small" id="history-export-csv">CSV</button>
+          <button type="button" class="secondary small" id="history-export-json">JSON</button>
+        </div>
+
+        <div class="filter-block">
+          <div class="filter-head">
+            <span class="filter-label">Etiquetas</span>
+            <select id="history-tag-mode" aria-label="Coincidencia de etiquetas">
+              <option value="any">Cualquiera</option>
+              <option value="all">Todas</option>
+            </select>
+            <button type="button" class="link" id="history-clear-filters" hidden>
+              Limpiar filtros
+            </button>
+          </div>
+          <div id="history-tag-filters" class="chips"></div>
+        </div>
+
+        <p class="hint" id="download-history-summary" role="status" aria-live="polite">
+          Se guardan el título, el tamaño, el origen y la fecha de cada descarga.
+        </p>
+
+        <label class="check" id="history-select-all-row" hidden>
+          <input type="checkbox" id="history-select-all"> Seleccionar todo
+        </label>
+
+        <div class="bulk-bar" id="history-bulk" hidden>
+          <span id="history-selection-count"></span>
+          <input
+            id="history-bulk-tags"
+            type="text"
+            placeholder="Etiquetas separadas por comas"
+            autocomplete="off"
+          >
+          <button type="button" class="secondary small" id="history-bulk-add">Añadir</button>
+          <button type="button" class="secondary small" id="history-bulk-remove">Quitar</button>
+          <button type="button" class="link" id="history-selection-clear">Quitar selección</button>
+        </div>
+
+        <ul id="download-history" class="history-list">
+          <li class="muted">Sin descargas todavía.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="history-header">
+          <h2>Historial de conversiones</h2>
+          <div class="actions">
+            <button type="button" class="link" id="conversions-refresh">Actualizar</button>
+            <button type="button" class="link danger" id="conversions-clear">Vaciar</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="conversions-search">Buscar</label>
+          <input
+            id="conversions-search"
+            type="search"
+            placeholder="Título, archivo o acción"
+            autocomplete="off"
+          >
+        </div>
+        <p class="hint" id="conversions-summary" role="status" aria-live="polite">
+          Aquí aparecen las conversiones completadas desde la web.
+        </p>
+        <ul id="conversions-list" class="history-list">
+          <li class="muted">Sin conversiones todavía.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="panel-schedules" class="panel" role="tabpanel" aria-labelledby="tab-schedules" hidden>
+      <div class="card">
+        <div class="history-header">
+          <h2>Programaciones</h2>
+          <div class="actions">
+            <button type="button" class="link" id="schedules-refresh">Actualizar</button>
+          </div>
+        </div>
+        <p class="hint">
+          Se ejecutan mientras <code>vd web</code> está abierto. Si el equipo estaba
+          apagado, se aplica la política elegida al reabrir.
+        </p>
+        <ul id="schedules-list" class="history-list">
+          <li class="muted">Sin programaciones todavía.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="history card">
+      <div class="history-header">
+        <h2>Trabajos recientes</h2>
+        <div class="actions">
+          <label class="check" title="Muestra una notificación del navegador al terminar un trabajo">
+            <input type="checkbox" id="notify-jobs"> Avisar al terminar
+          </label>
+          <label class="check" title="Reproduce un tono corto al terminar">
+            <input type="checkbox" id="notify-sound" disabled> Sonido
+          </label>
+          <button type="button" class="link" id="jobs-resume" hidden>
+            Reanudar interrumpidos
+          </button>
+          <button type="button" class="link danger" id="jobs-clear-finished">Vaciar terminados</button>
+          <button type="button" class="link" id="refresh-history">Actualizar</button>
+        </div>
+      </div>
+      <ul id="history-list" class="history-list">
+        <li class="muted">Sin trabajos todavía.</li>
+      </ul>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="history-dialog">
+    <h2 id="history-title">Detalle</h2>
+    <pre id="history-log" class="log"></pre>
+    <div class="actions">
+      <button type="button" class="secondary" id="history-close">Cerrar</button>
+    </div>
+  </dialog>
+
+  <dialog id="schedule-dialog">
+    <form id="schedule-form" method="dialog">
+      <h2 id="schedule-dialog-title">Programar recurrente</h2>
+      <p class="hint" id="schedule-summary"></p>
+      <div class="field">
+        <label for="schedule-name">Nombre</label>
+        <input id="schedule-name" type="text" maxlength="80" required>
+      </div>
+      <div class="grid">
+        <div class="field">
+          <label for="schedule-recurrence">Frecuencia</label>
+          <select id="schedule-recurrence">
+            <option value="daily">Diaria</option>
+            <option value="weekly">Semanal</option>
+            <option value="interval">Cada cierto tiempo</option>
+          </select>
+        </div>
+        <div class="field" id="schedule-interval-field" hidden>
+          <label for="schedule-interval">Cada (minutos)</label>
+          <input id="schedule-interval" type="number" min="5" max="10080" value="60">
+        </div>
+        <div class="field" id="schedule-time-field">
+          <label for="schedule-time">Hora</label>
+          <input id="schedule-time" type="time" value="03:00">
+        </div>
+      </div>
+      <div class="field" id="schedule-weekdays-field" hidden>
+        <label>Días de la semana</label>
+        <div class="chips" id="schedule-weekdays">
+          <label class="check"><input type="checkbox" value="0"> Lun</label>
+          <label class="check"><input type="checkbox" value="1"> Mar</label>
+          <label class="check"><input type="checkbox" value="2"> Mié</label>
+          <label class="check"><input type="checkbox" value="3"> Jue</label>
+          <label class="check"><input type="checkbox" value="4"> Vie</label>
+          <label class="check"><input type="checkbox" value="5"> Sáb</label>
+          <label class="check"><input type="checkbox" value="6"> Dom</label>
+        </div>
+      </div>
+      <div class="field">
+        <label for="schedule-missed">Si la web estaba cerrada</label>
+        <select id="schedule-missed">
+          <option value="catch_up_once">Ejecutar una vez al reabrir</option>
+          <option value="skip">Saltar y esperar a la siguiente</option>
+        </select>
+      </div>
+      <label class="check">
+        <input type="checkbox" id="schedule-enabled" checked> Programación activa
+      </label>
+      <p class="hint">
+        La configuración (URL, calidad, etiquetas…) se toma del formulario de Descargar o Convertir.
+      </p>
+      <div class="actions">
+        <button type="button" class="secondary" id="schedule-cancel">Cancelar</button>
+        <button type="submit" class="primary" id="schedule-save">Guardar programación</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="schedule-runs-dialog">
+    <h2 id="schedule-runs-title">Historial</h2>
+    <p class="hint" id="schedule-runs-upcoming"></p>
+    <ul id="schedule-runs-list" class="history-list">
+      <li class="muted">Sin ejecuciones registradas.</li>
+    </ul>
+    <div class="actions">
+      <button type="button" class="secondary" id="schedule-runs-close">Cerrar</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="/static/js/main.js?v={{ version }}"></script>
+</body>
+</html>

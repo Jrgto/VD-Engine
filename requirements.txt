@@ -1,0 +1,7 @@
+yt-dlp>=2026.11.23
+yt-dlp-ejs>=0.8
+cloudscraper>=1.2.71
+playwright>=1.61.0
+curl-cffi>=0.15.0
+fastapi>=0.115
+uvicorn>=0.30

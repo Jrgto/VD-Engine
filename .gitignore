@@ -1,0 +1,23 @@
+# Entorno y caché
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Descargas, credenciales e historial local (no versionar)
+downloads/
+cookies/
+data/
+.vd-cache/
+*.part
+*.part-Frag*
+
+# Documento de trabajo local de la auditoría de arquitectura
+ARCHITECTURE_ANALYSIS.md
