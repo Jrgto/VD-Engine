@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vd"
-version = "2.13.4"
+version = "3.0.0"
 description = "Descargador de video/audio y conversor de medios con soporte para tecnologías de streaming complejas"
 readme = "README.md"
 requires-python = ">=3.11"
