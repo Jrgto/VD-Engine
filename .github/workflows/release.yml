@@ -121,16 +121,20 @@ jobs:
           version = os.environ["GITHUB_REF_NAME"].removeprefix("v")
           changelog = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
           pattern = re.compile(
-              rf"^##\s+{re.escape(version)}\b.*?(?=^##\s|\Z)",
+              rf"^##[ \t]+\[?{re.escape(version)}\]?"
+              rf"(?:[ \t]+-[ \t]*[^\n]*)?[ \t]*\r?\n"
+              rf"(?P<body>.*?)(?=^##[ \t]|\Z)",
               re.MULTILINE | re.DOTALL,
           )
           match = pattern.search(changelog)
           if not match:
-              sys.exit(f"No hay una sección '## {version}' en CHANGELOG.md")
-          section = match.group(0).strip().split("\n", 1)
-          notes = section[1].strip() if len(section) > 1 else ""
+              sys.exit(
+                  f"No hay una sección {version} en CHANGELOG.md "
+                  "(se acepta '## X.Y.Z', '## [X.Y.Z]' o '## [X.Y.Z] - fecha')"
+              )
+          notes = match.group("body").strip()
           if not notes:
-              sys.exit(f"La sección '## {version}' de CHANGELOG.md está vacía")
+              sys.exit(f"La sección {version} de CHANGELOG.md está vacía")
           print(notes)
           PY
 
