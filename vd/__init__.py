@@ -8,4 +8,4 @@ Uso:
     python -m vd clean          # limpiar cache y restos temporales
 """
 
-__version__ = "2.13.4"
+__version__ = "3.0.0"

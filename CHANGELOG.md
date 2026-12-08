@@ -2,19 +2,19 @@
 
 ## [3.0.0] - 2026-12-07
 
+### Añadido
+
+- Soporte para múltiples subtítulos (pistas manuales y automáticas).
+- Incrustación de subtítulos en MP4.
+- Abstracción de proveedores por tecnología (sin nombres de sitios).
+- Reproductor de UI con tema oscuro y cache-busting.
+
 ### Cambiado
 
-- **Arquitectura hexagonal**: puertos en `vd/ports/`, repositorios SQLite en
-  `vd/infrastructure/sqlite/`, núcleo en `models.py`/`commands.py` y proveedores
-  de tecnología desacoplados en `vd/sites/`.
-- **Proveedores genéricos por tecnología**: la detección se basa en el contenido
-  (embeds ofuscados, HLS envuelto en imágenes y segmentos JPEG/PNG) y no en el
-  dominio. Si un proveedor especializado falla, se intenta el descargador
-  genérico.
-- **Frontend modular**: CSS dividido en `base`, `layout`, `components` y
-  `features`; JavaScript organizado en `core/`, `features/` y `app/`.
-- **Documentación pública**: se eliminaron las referencias a sitios concretos y
-  se actualizó el árbol del proyecto a la arquitectura actual.
+- Refactorización masiva a Arquitectura Hexagonal (puertos, adaptadores, inyección de dependencias).
+- Migración de bases de datos SQLite a Repositorios.
+- Frontend dividido en módulos ES (Vanilla JS).
+- Documentación pública saneada, sin referencias a sitios concretos.
 
 ## 2.13.4 - 2026-12-05
 
