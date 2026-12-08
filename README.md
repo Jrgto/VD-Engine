@@ -54,7 +54,7 @@ Para el menú interactivo, ejecuta `python -m vd` o `descargador.bat` en Windows
 
 ## Documentación
 
-- Guía completa de uso, cookies, datos locales y solución de problemas: [docs/GUIDE.md](docs/GUIDE.md)
+- Guía de uso, cookies, datos locales y solución de problemas: [docs/GUIDE.md](docs/GUIDE.md)
 - Historial de cambios: [CHANGELOG.md](CHANGELOG.md)
 - Para desarrollar y publicar versiones, consulta la sección [Desarrollo](docs/GUIDE.md#desarrollo).
 
