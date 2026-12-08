@@ -19,5 +19,6 @@ data/
 *.part
 *.part-Frag*
 
-# Documento de trabajo local de la auditoría de arquitectura
+# Documentos de trabajo locales de arquitectura (no versionar)
+ARCHITECTURE.md
 ARCHITECTURE_ANALYSIS.md
