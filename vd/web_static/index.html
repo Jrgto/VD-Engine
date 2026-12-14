@@ -82,13 +82,21 @@
       <form id="download-form" class="card">
         <div class="field">
           <label for="url">URL del video</label>
-          <div class="row">
+          <div class="row download-url-row">
             <input id="url" type="text" placeholder="https://..." autocomplete="off" spellcheck="false" required>
             <button type="button" class="secondary" id="paste-url">Pegar</button>
             <button type="button" class="secondary" id="probe-button">Analizar</button>
+            <button type="submit" class="primary" id="download-button-top">Descargar</button>
           </div>
           <p class="hint">Analizar es opcional: si no lo haces, se descarga la mejor calidad.</p>
         </div>
+
+        <details id="download-advanced" class="advanced-options">
+          <summary class="advanced-toggle">
+            <span class="advanced-toggle-label">Opciones avanzadas</span>
+            <span id="download-advanced-summary" class="advanced-summary" hidden></span>
+          </summary>
+          <div class="advanced-body">
 
         <div class="tags-toggle-row">
           <button
@@ -245,6 +253,8 @@
           <button type="submit" class="primary" id="download-button">Descargar</button>
           <button type="button" class="secondary" id="schedule-download-button">Programar recurrente</button>
         </div>
+          </div>
+        </details>
       </form>
 
       <div class="job-card" id="download-job" hidden>

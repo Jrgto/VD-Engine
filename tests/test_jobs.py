@@ -186,3 +186,19 @@ def test_manager_ignores_progress_when_parser_returns_none() -> None:
         assert job.progress is None
     finally:
         manager.shutdown()
+
+
+def test_manager_captures_result_path_from_saved_file_line(tmp_path) -> None:
+    manager = jobs.JobManager(persist=False)
+    output = tmp_path / "video.mp4"
+    job = jobs.Job(id="guardado", kind="download", command=["-m", "vd"])
+    try:
+        manager._handle_line(job, "[download] Destination: viejo.mp4")
+        assert job.result_path is None
+
+        manager._handle_line(job, f"Archivo guardado: {output}")
+        snapshot = job.snapshot()
+        assert snapshot["result_path"] == str(output)
+        assert snapshot["output_dir"] == str(tmp_path)
+    finally:
+        manager.shutdown()

@@ -255,6 +255,7 @@ def create_app(
         create_jobs_router(
             require_token=require_token,
             manager_dependency=get_job_manager,
+            open_local_path=open_history_path,
         )
     )
 

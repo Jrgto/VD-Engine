@@ -33,7 +33,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     started_at REAL,
     finished_at REAL,
     returncode INTEGER,
-    scheduled_at REAL
+    scheduled_at REAL,
+    result_path TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_jobs_created ON jobs(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status);
@@ -82,11 +83,20 @@ def _row_to_job(row: sqlite3.Row) -> JobRecord:
         finished_at=row["finished_at"],
         returncode=row["returncode"],
         scheduled_at=row["scheduled_at"],
+        result_path=row["result_path"],
     )
 
 
-def _migrate_job_commands(connection: sqlite3.Connection) -> None:
-    """Elimina el intérprete de Python de los comandos guardados."""
+def _migrate_jobs(connection: sqlite3.Connection) -> None:
+    """Añade columnas nuevas y elimina el intérprete de los comandos guardados."""
+    try:
+        columns = {
+            str(row["name"]) for row in connection.execute("PRAGMA table_info(jobs)").fetchall()
+        }
+        if "result_path" not in columns:
+            connection.execute("ALTER TABLE jobs ADD COLUMN result_path TEXT")
+    except sqlite3.Error:
+        return
     try:
         rows = connection.execute("SELECT id, command FROM jobs").fetchall()
     except sqlite3.Error:
@@ -129,7 +139,7 @@ class SQLiteJobRepository:
         """Abre una conexión preparada con el esquema de la cola."""
         path = self._db_path
         path.parent.mkdir(parents=True, exist_ok=True)
-        connection = connect_database(path, _SCHEMA, migrate=_migrate_job_commands)
+        connection = connect_database(path, _SCHEMA, migrate=_migrate_jobs)
         try:
             yield connection
             connection.commit()
@@ -153,6 +163,7 @@ class SQLiteJobRepository:
             job.finished_at,
             job.returncode,
             job.scheduled_at,
+            job.result_path,
         )
         try:
             with self.session() as connection:
@@ -160,8 +171,9 @@ class SQLiteJobRepository:
                     """
                     INSERT INTO jobs (
                         id, kind, command, status, progress, message, log,
-                        created_at, started_at, finished_at, returncode, scheduled_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        created_at, started_at, finished_at, returncode, scheduled_at,
+                        result_path
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(id) DO UPDATE SET
                         kind = excluded.kind,
                         command = excluded.command,
@@ -173,7 +185,8 @@ class SQLiteJobRepository:
                         started_at = excluded.started_at,
                         finished_at = excluded.finished_at,
                         returncode = excluded.returncode,
-                        scheduled_at = excluded.scheduled_at
+                        scheduled_at = excluded.scheduled_at,
+                        result_path = excluded.result_path
                     """,
                     values,
                 )

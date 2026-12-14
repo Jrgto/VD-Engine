@@ -63,6 +63,7 @@ class Job:
     returncode: int | None = None
     scheduled_at: float | None = None
     cancel_requested: bool = False
+    result_path: str | None = None
     process: subprocess.Popen[bytes] | None = None
 
     def transition(self, target: JobState | str) -> JobState:
@@ -95,6 +96,8 @@ class Job:
             "finished_at": self.finished_at,
             "returncode": self.returncode,
             "scheduled_at": self.scheduled_at,
+            "result_path": self.result_path,
+            "output_dir": (str(Path(self.result_path).parent) if self.result_path else None),
             "queue_position": queue_position,
             "estimated_wait": estimated_wait,
             "retryable": self.status
@@ -463,6 +466,7 @@ class JobManager:
                 finished_at=job.finished_at,
                 returncode=job.returncode,
                 scheduled_at=job.scheduled_at,
+                result_path=job.result_path,
             )
         repository.save(record)
 
@@ -489,6 +493,7 @@ class JobManager:
                     finished_at=row.finished_at,
                     returncode=row.returncode,
                     scheduled_at=row.scheduled_at,
+                    result_path=row.result_path,
                 )
                 job.log.extend(row.log)
                 if status == JobState.RUNNING:
@@ -612,7 +617,12 @@ class JobManager:
         if progress is not None:
             self._update(job, progress=progress)
         if line.startswith(("[download] Destination:", "Archivo guardado:")):
-            self._update(job, message=line.split(":", 1)[1].strip())
+            path = line.split(":", 1)[1].strip()
+            if path:
+                changes: dict[str, Any] = {"message": path}
+                if line.startswith("Archivo guardado:"):
+                    changes["result_path"] = str(Path(path).expanduser())
+                self._update(job, **changes)
 
     def _update(self, job: Job, **changes: Any) -> None:
         with self._lock:

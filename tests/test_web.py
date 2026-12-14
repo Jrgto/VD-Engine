@@ -1047,6 +1047,30 @@ def test_url_paste_and_stale_server_hint_are_available() -> None:
     assert "desactualizado" in script
 
 
+def test_download_form_advanced_options_and_top_button_are_available() -> None:
+    client, _ = make_client()
+
+    page = client.get(f"/?token={TOKEN}").text
+    assert 'id="download-button-top"' in page
+    assert '<details id="download-advanced"' in page
+    assert 'id="download-advanced-summary"' in page
+    assert "Opciones avanzadas" in page
+
+    script = ui_script(client)
+    for token in (
+        "handleUrlChange",
+        "hasNonDefaultDownloadOptions",
+        "openDownloadAdvanced",
+        "setDownloadUrl",
+        "updateDownloadAdvancedSummary",
+    ):
+        assert token in script
+
+    styles = ui_styles(client)
+    assert ".advanced-options" in styles
+    assert ".advanced-toggle" in styles
+
+
 def test_theme_toggle_is_available() -> None:
     client, _ = make_client()
 
@@ -1841,6 +1865,44 @@ def test_jobs_delete_and_clear_finished_endpoints() -> None:
     assert client.delete("/api/jobs", headers=headers()).json() == {"deleted": 1}
     assert "failed" not in manager.jobs
     assert "running" in manager.jobs
+
+
+def test_jobs_open_endpoint_uses_result_path(monkeypatch, tmp_path: Path) -> None:
+    target = tmp_path / "video.mp4"
+    target.write_bytes(b"x")
+    opened: list[tuple[str, str]] = []
+
+    def fake_open(path: str, kind: str = "file") -> Path:
+        opened.append((path, kind))
+        return Path(path).parent if kind == "folder" else Path(path)
+
+    monkeypatch.setattr(web, "open_local_path", fake_open)
+    client, manager = make_client()
+    manager.jobs["done"] = {
+        "id": "done",
+        "kind": "download",
+        "status": "done",
+        "result_path": str(target),
+        "output_dir": str(target.parent),
+    }
+
+    response = client.post("/api/jobs/done/open", json={"kind": "file"}, headers=headers())
+    assert response.status_code == 200
+    assert response.json()["opened"] is True
+    assert opened[-1] == (str(target), "file")
+
+    folder = client.post("/api/jobs/done/open", json={"kind": "folder"}, headers=headers())
+    assert folder.status_code == 200
+    assert opened[-1] == (str(target), "folder")
+
+
+def test_jobs_open_endpoint_rejects_missing_result_path() -> None:
+    client, manager = make_client()
+    manager.jobs["done"] = {"id": "done", "kind": "download", "status": "done"}
+
+    response = client.post("/api/jobs/done/open", json={}, headers=headers())
+    assert response.status_code == 400
+    assert client.post("/api/jobs/nope/open", json={}, headers=headers()).status_code == 404
 
 
 def test_jobs_cleanup_and_server_controls_are_available() -> None:

@@ -23,6 +23,7 @@ import {
   collectDownloadSettings,
   commitTagsInput,
   deleteSelectedPreset,
+  handleUrlChange,
   initDownloadEvents,
   loadConfig,
   loadPresets,
@@ -33,6 +34,7 @@ import {
   selectAllSubtitles,
   submitDownload,
   toggleTagsSection,
+  updateDownloadAdvancedSummary,
   updateProbeSize,
 } from "./downloads.js";
 import {
@@ -308,6 +310,10 @@ function init() {
 
   $("paste-url").addEventListener("click", pasteUrlFromClipboard);
   $("probe-button").addEventListener("click", probe);
+  $("url").addEventListener("input", handleUrlChange);
+  $("download-advanced").addEventListener("toggle", updateDownloadAdvancedSummary);
+  $("download-form").addEventListener("input", updateDownloadAdvancedSummary);
+  $("download-form").addEventListener("change", updateDownloadAdvancedSummary);
   $("url").addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
