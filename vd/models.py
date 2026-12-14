@@ -261,6 +261,7 @@ class JobRecord:
     finished_at: float | None = None
     returncode: int | None = None
     scheduled_at: float | None = None
+    result_path: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

@@ -85,6 +85,7 @@ def _record_from_dict(job: dict[str, Any]) -> JobRecord:
         finished_at=job.get("finished_at"),
         returncode=job.get("returncode"),
         scheduled_at=job.get("scheduled_at"),
+        result_path=job.get("result_path"),
     )
 
 
@@ -103,6 +104,7 @@ def _record_to_dict(job: JobRecord) -> dict[str, Any]:
         "finished_at": job.finished_at,
         "returncode": job.returncode,
         "scheduled_at": job.scheduled_at,
+        "result_path": job.result_path,
     }
 
 

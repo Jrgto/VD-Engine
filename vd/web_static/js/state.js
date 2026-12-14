@@ -74,6 +74,7 @@ export const state = {
   },
   polling: null,
   downloadTags: [],
+  downloadUrlForOptions: "",
   probe: {
     title: "",
     size: null,

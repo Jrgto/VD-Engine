@@ -71,6 +71,129 @@ export function collectDownloadSettings() {
   return settings;
 }
 
+let suppressUrlReset = false;
+
+function defaultOutputFolder() {
+  return state.config && state.config.downloads ? String(state.config.downloads) : "";
+}
+
+function hasCustomOutput() {
+  const value = $("output").value.trim();
+  return Boolean(value) && value !== defaultOutputFolder().trim();
+}
+
+export function hasNonDefaultDownloadOptions() {
+  return Boolean(
+    $("audio").checked ||
+      $("only-new").checked ||
+      $("cookies").value ||
+      $("server").value.trim() ||
+      $("schedule-at").value ||
+      $("genre-input").value.trim() ||
+      $("embed-tags").checked ||
+      state.downloadTags.length > 0 ||
+      hasCustomOutput() ||
+      !$("probe-result").hidden ||
+      $("quality").value ||
+      state.probe.pendingQuality ||
+      state.probe.pendingSubtitles.length > 0
+  );
+}
+
+export function updateDownloadAdvancedSummary() {
+  const summary = $("download-advanced-summary");
+  if (!summary) return;
+  const items = [];
+  if ($("audio").checked) items.push("Solo audio");
+  if ($("only-new").checked) items.push("Solo nuevos");
+  if (state.downloadTags.length > 0) {
+    items.push(
+      state.downloadTags.length === 1 ? "1 etiqueta" : `${state.downloadTags.length} etiquetas`
+    );
+  }
+  if ($("genre-input").value.trim()) items.push("Género");
+  if ($("embed-tags").checked) items.push("Metadatos incrustados");
+  if ($("cookies").value) items.push("Cookies");
+  if ($("server").value.trim()) items.push("Servidor");
+  if (hasCustomOutput()) items.push("Carpeta personalizada");
+  if ($("schedule-at").value) items.push("Programada");
+  if ($("quality").value) items.push(`Calidad ${$("quality").value}p`);
+  const subtitles = selectedSubtitleTracks();
+  if (subtitles.length > 0) items.push(`${subtitles.length} subtítulo(s)`);
+  if (!$("probe-result").hidden && items.length === 0) items.push("Análisis activo");
+  summary.textContent = items.join(" · ");
+  summary.hidden = items.length === 0;
+}
+
+export function openDownloadAdvanced() {
+  const details = $("download-advanced");
+  if (!details) return;
+  details.open = true;
+  updateDownloadAdvancedSummary();
+}
+
+export function setDownloadUrl(url) {
+  const value = String(url || "");
+  suppressUrlReset = true;
+  try {
+    $("url").value = value;
+  } finally {
+    suppressUrlReset = false;
+  }
+  state.downloadUrlForOptions = value.trim();
+}
+
+function resetDownloadOptions() {
+  $("audio").checked = false;
+  $("only-new").checked = false;
+  $("cookies").value = "";
+  $("server").value = "";
+  $("output").value = defaultOutputFolder();
+  $("schedule-at").value = "";
+  $("download-preset").value = "";
+  $("tags-input").value = "";
+  state.downloadTags = [];
+  renderDownloadTagChips();
+  toggleTagsSection(false);
+  $("genre-input").value = "";
+  $("embed-tags").checked = false;
+
+  state.subtitles.clear();
+  state.probe.title = "";
+  state.probe.size = null;
+  state.probe.formats.clear();
+  state.probe.playlist = null;
+  state.probe.selectedItems.clear();
+  state.probe.pendingQuality = "";
+  state.probe.pendingSubtitles = [];
+  $("probe-result").hidden = true;
+  $("playlist-box").hidden = true;
+  $("probe-title").textContent = "";
+  $("probe-meta").textContent = "";
+  $("quality").textContent = "";
+  $("subtitle-tracks-container").textContent = "";
+  $("subtitle-format").value = "best";
+  $("embed-subtitles").checked = false;
+  updateSubtitleControls();
+
+  const details = $("download-advanced");
+  if (details) details.open = false;
+  updateDownloadAdvancedSummary();
+}
+
+export function handleUrlChange() {
+  if (suppressUrlReset) return;
+  const url = $("url").value.trim();
+  if (url === state.downloadUrlForOptions) return;
+  const hadUrl = Boolean(state.downloadUrlForOptions);
+  if (hadUrl && hasNonDefaultDownloadOptions()) {
+    resetDownloadOptions();
+    toast("Opciones de la descarga anterior restablecidas.", "success");
+  }
+  state.downloadUrlForOptions = url;
+  updateDownloadAdvancedSummary();
+}
+
 export function applyDownloadSettingsToForm(settings) {
   $("audio").checked = Boolean(settings.audio);
   $("cookies").value = settings.cookies || "";
@@ -99,6 +222,8 @@ export function applyDownloadSettingsToForm(settings) {
   if (syncSubtitleSelection(tracks)) state.probe.pendingSubtitles = [];
   if (state.downloadTags.length > 0 || settings.genre) toggleTagsSection(true);
   updateProbeSize();
+  updateDownloadAdvancedSummary();
+  if (hasNonDefaultDownloadOptions()) openDownloadAdvanced();
 }
 
 export function repeatDownload(entry) {
@@ -107,7 +232,7 @@ export function repeatDownload(entry) {
     toast("Esta entrada no tiene URL de origen.");
     return;
   }
-  $("url").value = url;
+  setDownloadUrl(url);
   $("audio").checked = entry.kind === "audio";
   if (entry.path) {
     const folder = String(entry.path).replace(/[\\/][^\\/]+$/, "");
@@ -134,6 +259,7 @@ export function repeatDownload(entry) {
   updateSubtitleControls();
   ensureServerOption(entry.server);
   $("server").value = entry.server || "";
+  openDownloadAdvanced();
   requestTab("download");
   $("url").focus();
   toast("Datos cargados. Revisa las opciones y pulsa Descargar.", "success");
@@ -202,10 +328,19 @@ export async function pasteUrlFromClipboard() {
       return;
     }
     $("url").value = url;
+    handleUrlChange();
     $("url").focus();
     toast("URL pegada desde el portapapeles.", "success");
   } catch (error) {
     toast(`No se pudo leer el portapapeles: ${error.message}. Pega con Ctrl+V.`);
+  }
+}
+
+function setDownloadBusy(busy) {
+  const label = busy ? "Iniciando…" : "Descargar";
+  for (const id of ["download-button", "download-button-top"]) {
+    const button = $(id);
+    if (button) setBusy(button, busy, label);
   }
 }
 
@@ -227,7 +362,7 @@ export async function submitDownload(event) {
   };
   const scheduleValue = $("schedule-at").value;
   if (scheduleValue) body.scheduled_at = scheduleValue;
-  setBusy($("download-button"), true, "Iniciando…");
+  setDownloadBusy(true);
   try {
     const job = await api("/api/download", { method: "POST", body });
     state.tracked.download = job.id;
@@ -236,6 +371,7 @@ export async function submitDownload(event) {
     startJobCard("download");
     if (scheduleValue) {
       $("schedule-at").value = "";
+      updateDownloadAdvancedSummary();
       const when = formatScheduled(job.scheduled_at);
       toast(when ? `Descarga programada para ${when}.` : "Descarga programada.", "success");
     }
@@ -247,6 +383,6 @@ export async function submitDownload(event) {
       toast(error.message, error.status === 409 ? "warning" : "error");
     }
   } finally {
-    setBusy($("download-button"), false, "Descargar");
+    setDownloadBusy(false);
   }
 }

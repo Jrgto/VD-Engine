@@ -13,10 +13,14 @@ import {
   collectDownloadSettings,
   confirmDownloadExists,
   ensureServerOption,
+  handleUrlChange,
   loadConfig,
+  openDownloadAdvanced,
   pasteUrlFromClipboard,
   repeatDownload,
+  setDownloadUrl,
   submitDownload,
+  updateDownloadAdvancedSummary,
 } from "./features/download_form.js";
 import {
   deleteSelectedPreset,
@@ -45,8 +49,10 @@ export {
   confirmDownloadExists,
   deleteSelectedPreset,
   ensureServerOption,
+  handleUrlChange,
   loadConfig,
   loadPresets,
+  openDownloadAdvanced,
   pasteUrlFromClipboard,
   playlistSelection,
   probe,
@@ -56,8 +62,10 @@ export {
   savePreset,
   selectAllSubtitles,
   selectedPreset,
+  setDownloadUrl,
   submitDownload,
   toggleTagsSection,
+  updateDownloadAdvancedSummary,
   updateProbeSize,
 };
 

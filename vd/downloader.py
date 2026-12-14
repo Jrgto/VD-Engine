@@ -916,6 +916,8 @@ def prompt_download(
         label, alias, preset_path = cookie_site
         print(missing_cookie_message(label, alias, preset_path))
     print("\nDescarga completada." if ok else "\nLa descarga no se completó.")
+    if ok and not playlist_download and media_path is not None:
+        print(f"Archivo guardado: {media_path}")
     return 0 if ok else 1
 
 

@@ -12,7 +12,9 @@ import {
 import {
   applyDownloadSettingsToForm,
   collectDownloadSettings,
+  openDownloadAdvanced,
   playlistSelection,
+  setDownloadUrl,
 } from "./downloads.js";
 import { refreshJobs } from "./jobs.js";
 import { WEEKDAY_NAMES, state } from "./state.js";
@@ -123,10 +125,11 @@ export async function startEditSchedule(id) {
     const schedule = data.schedule;
     const settings = schedule.settings || {};
     if (schedule.kind === "download") {
-      $("url").value = settings.url || "";
+      setDownloadUrl(settings.url || "");
       state.probe.playlist = null;
       state.probe.selectedItems.clear();
       applyDownloadSettingsToForm(settings);
+      openDownloadAdvanced();
       requestTab("download");
     } else {
       applyConvertSettingsToForm(settings);

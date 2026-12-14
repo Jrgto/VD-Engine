@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import sqlite3
 import sys
 import time
 from pathlib import Path
@@ -27,6 +28,7 @@ def make_job(**overrides):
         "finished_at": None,
         "returncode": None,
         "scheduled_at": None,
+        "result_path": None,
     }
     job.update(overrides)
     return job
@@ -60,6 +62,47 @@ def test_save_load_update_and_delete(tmp_path: Path) -> None:
     assert jobstore.delete_job("job-1", db_path=db) is True
     assert jobstore.delete_job("job-1", db_path=db) is False
     assert jobstore.clear_jobs(db_path=db) == 0
+
+
+def test_result_path_roundtrip_and_legacy_migration(tmp_path: Path) -> None:
+    db = tmp_path / "cola.db"
+    output = tmp_path / "video.mp4"
+    jobstore.save_job(make_job(status="done", result_path=str(output)), db_path=db)
+    assert jobstore.load_jobs(db_path=db)[0]["result_path"] == str(output)
+
+    legacy = tmp_path / "legacy.db"
+    connection = sqlite3.connect(legacy)
+    connection.execute(
+        """
+        CREATE TABLE jobs (
+            id TEXT PRIMARY KEY,
+            kind TEXT NOT NULL,
+            command TEXT NOT NULL,
+            status TEXT NOT NULL,
+            progress REAL,
+            message TEXT NOT NULL DEFAULT '',
+            log TEXT NOT NULL DEFAULT '[]',
+            created_at REAL NOT NULL,
+            started_at REAL,
+            finished_at REAL,
+            returncode INTEGER,
+            scheduled_at REAL
+        )
+        """
+    )
+    connection.execute(
+        "INSERT INTO jobs (id, kind, command, status, created_at) VALUES (?, ?, ?, ?, ?)",
+        ("antiguo", "download", "[]", "done", 1.0),
+    )
+    connection.commit()
+    connection.close()
+
+    loaded = jobstore.load_jobs(db_path=legacy)
+    assert loaded[0]["id"] == "antiguo"
+    assert loaded[0]["result_path"] is None
+    with sqlite3.connect(legacy) as check:
+        columns = {row[1] for row in check.execute("PRAGMA table_info(jobs)")}
+    assert "result_path" in columns
 
 
 def test_clear_and_prune_terminal_jobs(tmp_path: Path) -> None:

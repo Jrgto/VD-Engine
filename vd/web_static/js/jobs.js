@@ -88,6 +88,22 @@ export function renderJobCard(prefix, job) {
   $(`${prefix}-cancel`).hidden = !CANCELABLE_STATES.has(job.status);
 }
 
+function resultFolder(job) {
+  if (job.output_dir) return String(job.output_dir);
+  const path = String(job.result_path || "");
+  const folder = path.replace(/[\\/][^\\/]+$/, "");
+  return folder && folder !== path ? folder : "";
+}
+
+async function openJobResult(job, kind) {
+  try {
+    await api(`/api/jobs/${job.id}/open`, { method: "POST", body: { kind } });
+    toast(kind === "folder" ? "Carpeta abierta." : "Archivo abierto.", "success");
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
 export function renderHistory() {
   const list = $("history-list");
   list.textContent = "";
@@ -144,6 +160,25 @@ export function renderHistory() {
       retry.textContent = "Reintentar";
       retry.addEventListener("click", () => retryJob(job));
       actions.append(retry);
+    }
+    if (job.status === "done" && job.result_path) {
+      const openFile = document.createElement("button");
+      openFile.type = "button";
+      openFile.className = "link";
+      openFile.textContent = "Abrir archivo";
+      openFile.title = "Abrir el archivo generado por este trabajo";
+      openFile.addEventListener("click", () => openJobResult(job, "file"));
+      actions.append(openFile);
+      const folder = resultFolder(job);
+      if (folder) {
+        const openFolder = document.createElement("button");
+        openFolder.type = "button";
+        openFolder.className = "link";
+        openFolder.textContent = "Abrir carpeta";
+        openFolder.title = "Abrir la carpeta donde está el archivo";
+        openFolder.addEventListener("click", () => openJobResult(job, "folder"));
+        actions.append(openFolder);
+      }
     }
     if (TERMINAL_STATES.has(job.status)) {
       const remove = document.createElement("button");
