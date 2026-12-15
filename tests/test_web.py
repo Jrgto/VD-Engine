@@ -1054,14 +1054,21 @@ def test_download_form_advanced_options_and_top_button_are_available() -> None:
     assert 'id="download-button-top"' in page
     assert '<details id="download-advanced"' in page
     assert 'id="download-advanced-summary"' in page
+    assert 'id="probe-status"' in page
+    assert 'id="probe-again"' in page
+    assert 'id="probe-button"' not in page
     assert "Opciones avanzadas" in page
 
     script = ui_script(client)
     for token in (
+        "clearProbeResults",
+        "handleDownloadAdvancedToggle",
         "handleUrlChange",
         "hasNonDefaultDownloadOptions",
         "openDownloadAdvanced",
+        "probeAdvancedOnOpen",
         "setDownloadUrl",
+        "setProbeStatus",
         "updateDownloadAdvancedSummary",
     ):
         assert token in script
@@ -1069,6 +1076,38 @@ def test_download_form_advanced_options_and_top_button_are_available() -> None:
     styles = ui_styles(client)
     assert ".advanced-options" in styles
     assert ".advanced-toggle" in styles
+    assert ".probe-status" in styles
+
+
+def test_job_cards_hide_live_log_and_show_friendly_final_message() -> None:
+    client, _ = make_client()
+
+    page = client.get(f"/?token={TOKEN}").text
+    for element in (
+        'id="download-final"',
+        'id="download-final-message"',
+        'id="download-log-details"',
+        'id="convert-final"',
+        'id="convert-final-message"',
+        'id="convert-log-details"',
+        "Ver detalles técnicos",
+    ):
+        assert element in page
+
+    script = ui_script(client)
+    for token in (
+        "friendlyJobMessage",
+        "Descarga exitosa",
+        "Conversión exitosa",
+        "Faltan cookies o la sesión ha caducado",
+        "Error de conexión",
+        "Formato no disponible",
+    ):
+        assert token in script
+
+    styles = ui_styles(client)
+    assert ".job-final-message" in styles
+    assert ".job-log-details" in styles
 
 
 def test_theme_toggle_is_available() -> None:

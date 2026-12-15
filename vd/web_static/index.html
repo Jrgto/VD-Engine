@@ -85,10 +85,9 @@
           <div class="row download-url-row">
             <input id="url" type="text" placeholder="https://..." autocomplete="off" spellcheck="false" required>
             <button type="button" class="secondary" id="paste-url">Pegar</button>
-            <button type="button" class="secondary" id="probe-button">Analizar</button>
             <button type="submit" class="primary" id="download-button-top">Descargar</button>
           </div>
-          <p class="hint">Analizar es opcional: si no lo haces, se descarga la mejor calidad.</p>
+          <p class="hint">Abre «Opciones avanzadas» para analizar la URL y elegir calidad, subtítulos y metadatos. Si no lo haces, se descarga la mejor calidad.</p>
         </div>
 
         <details id="download-advanced" class="advanced-options">
@@ -97,6 +96,11 @@
             <span id="download-advanced-summary" class="advanced-summary" hidden></span>
           </summary>
           <div class="advanced-body">
+
+        <div class="probe-toolbar">
+          <span id="probe-status" class="probe-status" role="status" aria-live="polite" hidden></span>
+          <button type="button" class="secondary small" id="probe-again" hidden>Re-analizar</button>
+        </div>
 
         <div class="tags-toggle-row">
           <button
@@ -264,7 +268,13 @@
           <button type="button" class="link danger" id="download-cancel" hidden>Cancelar</button>
         </div>
         <div class="progress"><div class="bar" id="download-bar"></div></div>
-        <pre class="log" id="download-log"></pre>
+        <div class="job-final" id="download-final" hidden>
+          <p class="job-final-message" id="download-final-message" role="status" aria-live="polite"></p>
+          <details class="job-log-details" id="download-log-details">
+            <summary>Ver detalles técnicos</summary>
+            <pre class="log" id="download-log"></pre>
+          </details>
+        </div>
       </div>
     </section>
 
@@ -430,7 +440,13 @@
           <button type="button" class="link danger" id="convert-cancel" hidden>Cancelar</button>
         </div>
         <div class="progress"><div class="bar" id="convert-bar"></div></div>
-        <pre class="log" id="convert-log"></pre>
+        <div class="job-final" id="convert-final" hidden>
+          <p class="job-final-message" id="convert-final-message" role="status" aria-live="polite"></p>
+          <details class="job-log-details" id="convert-log-details">
+            <summary>Ver detalles técnicos</summary>
+            <pre class="log" id="convert-log"></pre>
+          </details>
+        </div>
       </div>
     </section>
 
