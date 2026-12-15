@@ -1,5 +1,44 @@
 # Changelog
 
+## [3.1.0] - 2026-12-14
+
+### Añadido
+
+- **Opciones avanzadas colapsables** en el formulario de descarga, con un
+  resumen de la configuración activa en la cabecera del desplegable.
+- **Probe integrado en Opciones avanzadas**: al abrir el desplegable se analiza
+  la URL automáticamente y el botón **Re-analizar** repite el análisis. El botón
+  **Analizar** principal desaparece del formulario.
+- **Botón Descargar junto a la URL**, además del botón inferior.
+- **Abrir archivo y Abrir carpeta** en Trabajos recientes para trabajos
+  completados. El trabajo guarda la ruta del resultado (`result_path`) y la API
+  expone `POST /api/jobs/{id}/open`.
+- **Mensaje final amigable** en las tarjetas de trabajo, con el detalle técnico
+  dentro de «Ver detalles técnicos».
+- **Etiquetas del MP4 en el historial**: se persiste `embed_tags` y se restaura
+  al usar **Repetir**; los presets y las programaciones también lo conservan.
+
+### Cambiado
+
+- Al escribir manualmente una URL nueva se restablecen las opciones de la
+  descarga anterior, pero **Repetir**, los presets y la edición de
+  programaciones siguen cargando su configuración.
+- El log en vivo se oculta en las tarjetas activas; al terminar se muestra solo
+  el mensaje amigable y el log técnico queda colapsado.
+- Los mensajes y heurísticas de error se extraen a `job_messages.js`, un módulo
+  puro sin DOM para poder probarlo de forma aislada.
+
+### Corregido
+
+- **Heurísticas de error de los trabajos**: «Unsupported URL» ya no se confunde
+  con falta de cookies por ver `login` en una URL redirigida; las cookies solo
+  se sugieren ante señales explícitas (cookies, login required, Sign in to
+  confirm, HTTP 403). Se añaden categorías para 404, 5xx, conexión, formato no
+  disponible y contenido no disponible.
+- **Repetir** restaura la casilla «Guardar etiquetas en el MP4» con el valor
+  real usado en la descarga original.
+- El mensaje de error crudo ya no aparece fuera de «Ver detalles técnicos».
+
 ## [3.0.0] - 2026-12-07
 
 ### Añadido
