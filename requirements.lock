@@ -38,7 +38,7 @@ idna==3.20
     #   requests
 opentelemetry-api==1.45.2
     # via fastapi
-playwright==1.65.2
+playwright==1.66.0
     # via -r requirements.txt
 pycparser==3.12
     # via cffi
