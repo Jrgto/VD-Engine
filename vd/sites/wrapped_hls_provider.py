@@ -740,8 +740,6 @@ def download(
                             concurrency=12,
                             max_height=height,
                         )
-                        if ok:
-                            print(f"\nArchivo: {output}")
                         return ok
                 except Exception as exc:  # noqa: BLE001 - se intenta con yt-dlp
                     print(f"  No se pudo usar el descargador especial: {exc}")
@@ -782,6 +780,7 @@ def download(
                     tags=tags,
                     embed_tags=embed_tags,
                 )
+                print(f"\nArchivo guardado: {output.resolve()}")
                 return 0
 
             if embed_url in captured_embeds:
@@ -830,6 +829,7 @@ def download(
                             tags=tags,
                             embed_tags=embed_tags,
                         )
+                        print(f"\nArchivo guardado: {output.resolve()}")
                         return 0
             print("  Esta fuente falló; probando la siguiente...")
 
