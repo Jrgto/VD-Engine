@@ -362,7 +362,6 @@ def download(
         )
         if not ok:
             return 1
-        print(f"\nArchivo: {output}")
         if embed_tags:
             deps.embed_if_supported(output, title=title, genre=genre, tags=tags)
         deps.record_download(
@@ -376,6 +375,7 @@ def download(
             tags=tags,
             embed_tags=embed_tags,
         )
+        print(f"\nArchivo guardado: {output.resolve()}")
         print("\nDescarga completada con [jpeg-hls].")
         return 0
     finally:

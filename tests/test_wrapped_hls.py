@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from vd import jobs
 from vd.sites import wrapped_hls_provider as wrapped
 from vd.util import ToolError
 
@@ -219,7 +220,7 @@ def test_extract_player_sources_resolves_and_orders():
     assert wrapped.extract_player_sources("nada", "https://proxy.example.com/e/1") == []
 
 
-def test_download_orchestration_uses_headers_and_cookies(monkeypatch, tmp_path: Path):
+def test_download_orchestration_uses_headers_and_cookies(monkeypatch, tmp_path: Path, capsys):
     embed_url = "https://embed.example.com/e/1"
     encoded = base64.b64encode(embed_url.encode()).decode()
     page = f'<title>Vídeo de prueba</title><a data-name="Proxy" data-embed="{encoded}">x</a>'
@@ -263,6 +264,19 @@ def test_download_orchestration_uses_headers_and_cookies(monkeypatch, tmp_path: 
     assert captured["config"]["cookiefile"] == str(cookie_file)
     assert captured["config"]["hls_use_mpegts"] is True
     assert captured["config"]["outtmpl"] == "Vídeo de prueba.%(ext)s"
+
+    expected = (tmp_path / "Vídeo de prueba.mp4").resolve()
+    out = capsys.readouterr().out
+    line = next(line for line in out.splitlines() if line.startswith("Archivo guardado:"))
+    assert line == f"Archivo guardado: {expected}"
+
+    manager = jobs.JobManager(persist=False)
+    job = jobs.Job(id="wrapped-hls", kind="download", command=[])
+    try:
+        manager._handle_line(job, line)
+        assert job.result_path == str(expected)
+    finally:
+        manager.shutdown()
 
 
 def test_download_avoids_overwriting_existing_file(monkeypatch, tmp_path: Path):
@@ -1238,7 +1252,7 @@ def test_download_without_embeds(monkeypatch, tmp_path: Path, capsys):
     assert "No se encontraron servidores" in capsys.readouterr().out
 
 
-def test_download_captures_with_browser_when_embed_has_no_url(monkeypatch, tmp_path: Path):
+def test_download_captures_with_browser_when_embed_has_no_url(monkeypatch, tmp_path: Path, capsys):
     page = _embed_page(("Proxy", "https://proxy.example.com/e/1"))
     monkeypatch.setattr(
         wrapped, "http_get", lambda url, **_k: page if "video.example.com" in url else None
@@ -1257,6 +1271,8 @@ def test_download_captures_with_browser_when_embed_has_no_url(monkeypatch, tmp_p
 
     assert code == 0
     assert seen == ["https://cdn.example/v.mp4"]
+    expected = (tmp_path / "Demo.mp4").resolve()
+    assert f"Archivo guardado: {expected}" in capsys.readouterr().out
 
 
 def test_download_reports_browser_tool_error(monkeypatch, tmp_path: Path, capsys):

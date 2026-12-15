@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from vd import jobs
 from vd.sites import jpeg_hls_provider as jpeg
 
 PAGE_URL = "https://video.example.com/watch/123"
@@ -88,7 +89,7 @@ def _fake_get(extra: dict | None = None):
     return fake_get
 
 
-def test_download_uses_wrapped_downloader(monkeypatch, tmp_path: Path):
+def test_download_uses_wrapped_downloader(monkeypatch, tmp_path: Path, capsys):
     monkeypatch.setattr(jpeg, "http_get", _fake_get())
     monkeypatch.setattr(jpeg, "looks_wrapped", lambda *a, **k: True)
 
@@ -119,6 +120,19 @@ def test_download_uses_wrapped_downloader(monkeypatch, tmp_path: Path):
     # El getter de playlists debe mandar el Referer de la página.
     assert calls["get_text"]("https://cdn.example.com/uuid/playlist.m3u8") == MASTER
     assert (tmp_path / "MUDR-159 Demo.mp4").exists()
+
+    expected = (tmp_path / "MUDR-159 Demo.mp4").resolve()
+    out = capsys.readouterr().out
+    line = next(line for line in out.splitlines() if line.startswith("Archivo guardado:"))
+    assert line == f"Archivo guardado: {expected}"
+
+    manager = jobs.JobManager(persist=False)
+    job = jobs.Job(id="jpeg-hls", kind="download", command=[])
+    try:
+        manager._handle_line(job, line)
+        assert job.result_path == str(expected)
+    finally:
+        manager.shutdown()
 
 
 def test_download_refreshes_expired_token(monkeypatch, tmp_path: Path):
