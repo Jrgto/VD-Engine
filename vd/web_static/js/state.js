@@ -83,6 +83,9 @@ export const state = {
     pendingSubtitles: [],
     playlist: null,
     selectedItems: new Set(),
+    url: "",
+    loading: false,
+    requestId: 0,
   },
   presets: {
     download: [],

@@ -16,10 +16,14 @@ import {
 } from "./download_tags.js";
 import {
   SUBTITLE_FORMATS,
+  clearProbeFeedback,
+  clearProbeResults,
   playlistSelection,
+  probeAdvancedOnOpen,
   selectedSubtitleTracks,
   subtitleTracksFromSettings,
   syncSubtitleSelection,
+  updateProbeButtons,
   updateSubtitleControls,
   updateProbeSize,
 } from "./download_probe.js";
@@ -72,6 +76,7 @@ export function collectDownloadSettings() {
 }
 
 let suppressUrlReset = false;
+let suppressAdvancedProbe = false;
 
 function defaultOutputFolder() {
   return state.config && state.config.downloads ? String(state.config.downloads) : "";
@@ -128,19 +133,36 @@ export function updateDownloadAdvancedSummary() {
 export function openDownloadAdvanced() {
   const details = $("download-advanced");
   if (!details) return;
-  details.open = true;
+  if (!details.open) {
+    suppressAdvancedProbe = true;
+    details.open = true;
+  }
   updateDownloadAdvancedSummary();
+}
+
+export function handleDownloadAdvancedToggle() {
+  updateDownloadAdvancedSummary();
+  const details = $("download-advanced");
+  if (!details || !details.open) return;
+  if (suppressAdvancedProbe) {
+    suppressAdvancedProbe = false;
+    return;
+  }
+  probeAdvancedOnOpen();
 }
 
 export function setDownloadUrl(url) {
   const value = String(url || "");
+  const changed = value.trim() !== $("url").value.trim();
   suppressUrlReset = true;
   try {
     $("url").value = value;
   } finally {
     suppressUrlReset = false;
   }
+  if (changed) clearProbeResults();
   state.downloadUrlForOptions = value.trim();
+  updateProbeButtons();
 }
 
 function resetDownloadOptions() {
@@ -175,6 +197,7 @@ function resetDownloadOptions() {
   $("subtitle-format").value = "best";
   $("embed-subtitles").checked = false;
   updateSubtitleControls();
+  clearProbeFeedback();
 
   const details = $("download-advanced");
   if (details) details.open = false;
@@ -192,6 +215,7 @@ export function handleUrlChange() {
   }
   state.downloadUrlForOptions = url;
   updateDownloadAdvancedSummary();
+  updateProbeButtons();
 }
 
 export function applyDownloadSettingsToForm(settings) {
@@ -256,6 +280,7 @@ export function repeatDownload(entry) {
   state.probe.selectedItems.clear();
   state.probe.pendingQuality = entry.height ? String(entry.height) : "";
   state.probe.pendingSubtitles = subtitleTracksFromSettings(entry);
+  clearProbeFeedback();
   updateSubtitleControls();
   ensureServerOption(entry.server);
   $("server").value = entry.server || "";

@@ -226,6 +226,56 @@ button.danger {
   transition: width 0.4s ease;
 }
 
+.job-final {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.job-final-message {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.job-final-message[data-status="done"] {
+  color: var(--success);
+}
+
+.job-final-message[data-status="error"] {
+  color: var(--danger);
+}
+
+.job-final-message[data-status="cancelled"],
+.job-final-message[data-status="interrupted"] {
+  color: var(--warning);
+}
+
+.job-log-details {
+  border-top: 1px solid var(--border);
+  padding-top: 0.45rem;
+}
+
+.job-log-details summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.8rem;
+  user-select: none;
+}
+
+.job-log-details summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.job-log-details .log {
+  margin-top: 0.5rem;
+  max-height: 220px;
+}
+
 .log {
   margin: 0;
   padding: 0.8rem;

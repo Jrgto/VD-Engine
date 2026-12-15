@@ -23,6 +23,7 @@ import {
   collectDownloadSettings,
   commitTagsInput,
   deleteSelectedPreset,
+  handleDownloadAdvancedToggle,
   handleUrlChange,
   initDownloadEvents,
   loadConfig,
@@ -309,16 +310,17 @@ function init() {
   });
 
   $("paste-url").addEventListener("click", pasteUrlFromClipboard);
-  $("probe-button").addEventListener("click", probe);
+  $("probe-again").addEventListener("click", () => probe({ force: true }));
   $("url").addEventListener("input", handleUrlChange);
-  $("download-advanced").addEventListener("toggle", updateDownloadAdvancedSummary);
+  $("download-advanced").addEventListener("toggle", handleDownloadAdvancedToggle);
   $("download-form").addEventListener("input", updateDownloadAdvancedSummary);
   $("download-form").addEventListener("change", updateDownloadAdvancedSummary);
   $("url").addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      probe();
-    }
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    const details = $("download-advanced");
+    if (details && !details.open) details.open = true;
+    else probe({ force: true });
   });
   $("download-form").addEventListener("submit", submitDownload);
   $("convert-form").addEventListener("submit", submitConvert);

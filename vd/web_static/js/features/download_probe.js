@@ -20,6 +20,51 @@ export function updateProbeSize() {
   state.probe.size = sizes.length > 0 ? Math.max(...sizes) : null;
 }
 
+export function setProbeStatus(text, kind) {
+  const status = $("probe-status");
+  if (!status) return;
+  status.textContent = text;
+  status.hidden = !text;
+  if (kind) status.dataset.status = kind;
+  else delete status.dataset.status;
+  if (!text) status.removeAttribute("title");
+}
+
+export function updateProbeButtons() {
+  const button = $("probe-again");
+  if (!button) return;
+  const url = $("url").value.trim();
+  button.hidden = !url;
+  if (!state.probe.loading) setBusy(button, false, "Re-analizar");
+}
+
+export function clearProbeFeedback() {
+  state.probe.loading = false;
+  state.probe.requestId += 1;
+  state.probe.url = "";
+  setProbeStatus("", "");
+  const button = $("probe-again");
+  if (button) setBusy(button, false, "Re-analizar");
+  updateProbeButtons();
+}
+
+export function clearProbeResults() {
+  clearProbeFeedback();
+  state.subtitles.clear();
+  state.probe.title = "";
+  state.probe.size = null;
+  state.probe.formats.clear();
+  state.probe.playlist = null;
+  state.probe.selectedItems.clear();
+  state.probe.pendingQuality = "";
+  state.probe.pendingSubtitles = [];
+  $("probe-result").hidden = true;
+  $("playlist-box").hidden = true;
+  $("quality").textContent = "";
+  $("subtitle-tracks-container").textContent = "";
+  updateSubtitleControls();
+}
+
 function normalizeSubtitleTrack(raw) {
   if (!raw || typeof raw !== "object") return null;
   const language = String(raw.language || "").trim();
@@ -315,13 +360,31 @@ export function renderProbe(data) {
   $("probe-result").hidden = false;
 }
 
-export async function probe() {
+export function probeAdvancedOnOpen() {
+  const details = $("download-advanced");
+  if (!details || !details.open) return;
+  const url = $("url").value.trim();
+  if (!url || state.probe.loading || state.probe.url === url) return;
+  probe();
+}
+
+export async function probe({ force = false } = {}) {
   const url = $("url").value.trim();
   if (!url) {
-    toast("Escribe una URL para analizarla.");
+    setProbeStatus("Escribe una URL para analizarla.", "warning");
+    updateProbeButtons();
     return;
   }
-  setBusy($("probe-button"), true, "Analizando…");
+  if (state.probe.loading) return;
+  if (!force && state.probe.url === url) {
+    updateProbeButtons();
+    return;
+  }
+  const requestId = ++state.probe.requestId;
+  state.probe.loading = true;
+  setProbeStatus("Analizando URL…", "loading");
+  const again = $("probe-again");
+  if (again) setBusy(again, true, "Analizando…");
   try {
     const data = await api("/api/probe", {
       method: "POST",
@@ -331,13 +394,27 @@ export async function probe() {
         server: $("server").value || null,
       },
     });
+    if (requestId !== state.probe.requestId) return;
+    state.probe.url = url;
     renderProbe(data);
+    setProbeStatus("", "");
   } catch (error) {
+    if (requestId !== state.probe.requestId) return;
     $("probe-result").hidden = true;
     $("playlist-box").hidden = true;
     state.probe.playlist = null;
-    toast(error.message);
+    state.probe.url = "";
+    setProbeStatus(
+      "No se pudo analizar la URL. Puedes descargar igualmente con la mejor calidad.",
+      "error"
+    );
+    const status = $("probe-status");
+    if (status) status.title = error.message || "";
   } finally {
-    setBusy($("probe-button"), false, "Analizar");
+    if (requestId === state.probe.requestId) {
+      state.probe.loading = false;
+      if (again) setBusy(again, false, "Re-analizar");
+      updateProbeButtons();
+    }
   }
 }
