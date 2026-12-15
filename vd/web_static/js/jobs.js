@@ -24,10 +24,14 @@ import {
   updateTitleBadge,
 } from "./ui.js";
 import { formatScheduled, formatWait, statusLabel } from "./utils.js";
+import { friendlyJobMessage } from "./job_messages.js";
+
+export { friendlyJobMessage };
 
 export function startJobCard(prefix) {
   $(`${prefix}-job`).hidden = false;
   $(`${prefix}-log`).textContent = "";
+  $(`${prefix}-log-message`).textContent = "";
   $(`${prefix}-log-details`).open = false;
   const final = $(`${prefix}-final`);
   final.hidden = true;
@@ -39,48 +43,6 @@ export function startJobCard(prefix) {
   status.dataset.status = "queued";
   $(`${prefix}-message`).textContent = "";
   $(`${prefix}-cancel`).hidden = false;
-}
-
-const ERROR_HINTS = [
-  {
-    pattern: /cookie|iniciar sesión|sign in|login|autenticaci/i,
-    text: "Faltan cookies o la sesión ha caducado",
-  },
-  {
-    pattern: /format|formato|no video formats|requested format/i,
-    text: "Formato no disponible",
-  },
-  {
-    pattern: /connection|timed out|timeout|network|dns|unreachable|conexión/i,
-    text: "Error de conexión",
-  },
-  {
-    pattern: /404|not found|no disponible|unavailable|private|privado/i,
-    text: "El video no está disponible",
-  },
-  {
-    pattern: /permission|permiso|access denied|denegado/i,
-    text: "No hay permisos para acceder al archivo",
-  },
-];
-
-export function friendlyJobMessage(job) {
-  if (job.status === "done") {
-    return job.kind === "convert" ? "Conversión exitosa" : "Descarga exitosa";
-  }
-  if (job.status === "cancelled") return "Cancelado";
-  if (job.status === "interrupted") return "Interrumpido";
-  if (job.status === "error") {
-    const log = Array.isArray(job.log) ? job.log.slice(-8) : [];
-    const sample = [job.message || "", ...log].join("\n");
-    for (const hint of ERROR_HINTS) {
-      if (hint.pattern.test(sample)) return hint.text;
-    }
-    return job.kind === "convert"
-      ? "No se pudo convertir el archivo"
-      : "No se pudo descargar el video";
-  }
-  return job.message || statusLabel(job.status);
 }
 
 export function showDuplicate(error, kind) {
@@ -114,9 +76,10 @@ export function renderJobCard(prefix, job) {
   }
   status.textContent = label;
   status.dataset.status = job.status;
+  const finished = TERMINAL_STATES.has(job.status);
 
   const details = [];
-  if (job.message) details.push(job.message);
+  if (!finished && job.message) details.push(job.message);
   if (job.status === "queued" && job.estimated_wait != null) {
     details.push(`Espera estimada: ${formatWait(job.estimated_wait)}`);
   } else if (job.status === "running" && job.estimated_wait != null) {
@@ -134,20 +97,27 @@ export function renderJobCard(prefix, job) {
   const final = $(`${prefix}-final`);
   const finalMessage = $(`${prefix}-final-message`);
   const logDetails = $(`${prefix}-log-details`);
-  const finished = TERMINAL_STATES.has(job.status);
+  const logMessage = $(`${prefix}-log-message`);
   final.hidden = !finished;
   if (finished) {
     finalMessage.textContent = friendlyJobMessage(job);
     finalMessage.dataset.status = job.status;
-    finalMessage.title = job.message || "";
+    if (logMessage) {
+      logMessage.textContent = job.message || "";
+      logMessage.hidden = !job.message;
+    }
     if (final.dataset.jobId !== job.id) {
       final.dataset.jobId = job.id;
       logDetails.open = false;
     }
-    logDetails.hidden = !(job.log && job.log.length);
+    logDetails.hidden = !((job.log && job.log.length) || job.message);
   } else {
     logDetails.open = false;
     logDetails.hidden = false;
+    if (logMessage) {
+      logMessage.textContent = "";
+      logMessage.hidden = true;
+    }
     delete final.dataset.jobId;
   }
   log.scrollTop = log.scrollHeight;

@@ -240,6 +240,7 @@ def test_download_orchestration_uses_headers_and_cookies(monkeypatch, tmp_path: 
         return True
 
     monkeypatch.setattr(wrapped, "download_media", fake_download)
+    monkeypatch.setattr(wrapped, "embed_if_supported", lambda *a, **k: True)
     recorded: dict = {}
     monkeypatch.setattr(wrapped, "record_download", lambda **kwargs: recorded.update(kwargs))
 
@@ -250,11 +251,13 @@ def test_download_orchestration_uses_headers_and_cookies(monkeypatch, tmp_path: 
         "https://video.example.com/video/1/ejemplo/",
         cookiefile=cookie_file,
         downloads_dir=tmp_path,
+        embed_tags=True,
     )
 
     assert code == 0
     assert recorded["site"] == "wrapped-hls"
     assert recorded["title"] == "Vídeo de prueba"
+    assert recorded["embed_tags"] is True
     assert captured["url"] == "https://cdn.example.com/v/video.m3u8?token=abc"
     assert captured["config"]["http_headers"]["Referer"].startswith("https://video.example.com/")
     assert captured["config"]["cookiefile"] == str(cookie_file)

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import os
+import shutil
+import subprocess
 import sys
 import time
 from collections import deque
@@ -180,6 +183,7 @@ UI_MODULES = (
     "core/toasts",
     "ui",
     "app/tabs",
+    "job_messages",
     "jobs",
     "features/download_form",
     "features/download_presets",
@@ -1087,9 +1091,11 @@ def test_job_cards_hide_live_log_and_show_friendly_final_message() -> None:
         'id="download-final"',
         'id="download-final-message"',
         'id="download-log-details"',
+        'id="download-log-message"',
         'id="convert-final"',
         'id="convert-final-message"',
         'id="convert-log-details"',
+        'id="convert-log-message"',
         "Ver detalles técnicos",
     ):
         assert element in page
@@ -1102,12 +1108,151 @@ def test_job_cards_hide_live_log_and_show_friendly_final_message() -> None:
         "Faltan cookies o la sesión ha caducado",
         "Error de conexión",
         "Formato no disponible",
+        "URL no soportada o no reconocida por el descargador",
+        "No se encontró el contenido (404)",
+        "El servidor del sitio falló. Inténtalo más tarde",
     ):
         assert token in script
 
     styles = ui_styles(client)
     assert ".job-final-message" in styles
     assert ".job-log-details" in styles
+    assert ".job-log-message" in styles
+
+
+NODE = shutil.which("node")
+
+
+@pytest.mark.skipif(NODE is None, reason="Node.js no está instalado")
+def test_friendly_job_message_priorities(tmp_path: Path) -> None:
+    module = Path(__file__).resolve().parents[1] / "vd" / "web_static" / "js" / "job_messages.js"
+    cases = {
+        "unsupported_login_redirect": {
+            "status": "error",
+            "kind": "download",
+            "message": (
+                "ERROR: Unsupported URL: https://www.facebook.com/login.php"
+                "?next=https%3A%2F%2Ffb.watch%2Fabc"
+            ),
+            "log": [],
+        },
+        "cookies_sign_in": {
+            "status": "error",
+            "kind": "download",
+            "message": "ERROR: Sign in to confirm your age",
+            "log": [],
+        },
+        "cookies_403": {
+            "status": "error",
+            "kind": "download",
+            "message": "ERROR: HTTP Error 403: Forbidden",
+            "log": [],
+        },
+        "not_found": {
+            "status": "error",
+            "kind": "download",
+            "message": "ERROR: 404 Not Found",
+            "log": [],
+        },
+        "server_error": {
+            "status": "error",
+            "kind": "download",
+            "message": "ERROR: HTTP Error 503: Service Unavailable",
+            "log": [],
+        },
+        "connection": {
+            "status": "error",
+            "kind": "download",
+            "message": "ERROR: Unable to download webpage: timed out",
+            "log": [],
+        },
+        "format": {
+            "status": "error",
+            "kind": "download",
+            "message": "ERROR: Requested format is not available",
+            "log": [],
+        },
+        "fallback": {
+            "status": "error",
+            "kind": "convert",
+            "message": "algo raro",
+            "log": [],
+        },
+        "done_download": {"status": "done", "kind": "download"},
+        "done_convert": {"status": "done", "kind": "convert"},
+        "cancelled": {"status": "cancelled", "kind": "download"},
+        "interrupted": {"status": "interrupted", "kind": "download"},
+    }
+    script = (
+        "import { friendlyJobMessage } from "
+        + json.dumps(module.as_uri())
+        + ";\n"
+        + "const cases = "
+        + json.dumps(cases)
+        + ";\n"
+        + "const out = {};\n"
+        + "for (const [key, job] of Object.entries(cases)) "
+        + "out[key] = friendlyJobMessage(job);\n"
+        + "console.log(JSON.stringify(out));\n"
+    )
+    script_path = tmp_path / "friendly_job_message.test.mjs"
+    script_path.write_text(script, encoding="utf-8")
+
+    result = subprocess.run(
+        [str(NODE), str(script_path)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=30,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == {
+        "unsupported_login_redirect": "URL no soportada o no reconocida por el descargador",
+        "cookies_sign_in": "Faltan cookies o la sesión ha caducado",
+        "cookies_403": "Faltan cookies o la sesión ha caducado",
+        "not_found": "No se encontró el contenido (404)",
+        "server_error": "El servidor del sitio falló. Inténtalo más tarde",
+        "connection": "Error de conexión",
+        "format": "Formato no disponible",
+        "fallback": "No se pudo convertir el archivo",
+        "done_download": "Descarga exitosa",
+        "done_convert": "Conversión exitosa",
+        "cancelled": "Cancelado",
+        "interrupted": "Interrumpido",
+    }
+
+
+def test_repeat_restores_saved_embed_tags() -> None:
+    client, _ = make_client()
+
+    form = client.get("/static/js/features/download_form.js").text
+    assert '$("embed-tags").checked = Boolean(entry.embed_tags);' in form
+    items = client.get("/static/js/features/history_download_items.js").text
+    assert "actions.repeatDownload(entry)" in items
+
+
+def test_history_api_exposes_embed_tags() -> None:
+    from vd import history
+
+    client, _ = make_client()
+    entry_id = history.record_download(
+        url="https://example.com/con-etiquetas",
+        title="Con etiquetas",
+        embed_tags=True,
+    )
+    assert entry_id is not None
+
+    listed = client.get("/api/history", headers=headers()).json()["downloads"]
+    assert listed[0]["embed_tags"] is True
+
+    lookup = client.get(
+        "/api/history/lookup",
+        params={"url": "https://example.com/con-etiquetas"},
+        headers=headers(),
+    ).json()
+    assert lookup["download"]["embed_tags"] is True
 
 
 def test_theme_toggle_is_available() -> None:

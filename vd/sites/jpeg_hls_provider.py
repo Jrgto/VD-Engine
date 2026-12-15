@@ -374,6 +374,7 @@ def download(
             server=server,
             genre=genre,
             tags=tags,
+            embed_tags=embed_tags,
         )
         print("\nDescarga completada con [jpeg-hls].")
         return 0

@@ -427,7 +427,7 @@ def test_upcoming_occurrences_and_full_update(tmp_path: Path) -> None:
     updated = schedules.update_schedule(
         schedule["id"],
         name="Editada",
-        settings={"url": "https://example.com/otra", "only_new": True},
+        settings={"url": "https://example.com/otra", "only_new": True, "embed_tags": True},
         command=["python", "-m", "vd", "download", "https://example.com/otra", "--only-new"],
         recurrence="weekly",
         time_of_day="20:00",
@@ -443,7 +443,11 @@ def test_upcoming_occurrences_and_full_update(tmp_path: Path) -> None:
     assert updated["time_of_day"] == "20:00"
     assert updated["weekdays"] == [0, 2]
     assert updated["missed_policy"] == "skip"
-    assert updated["settings"] == {"url": "https://example.com/otra", "only_new": True}
+    assert updated["settings"] == {
+        "url": "https://example.com/otra",
+        "only_new": True,
+        "embed_tags": True,
+    }
     assert updated["next_run_at"] == ts(2026, 1, 5, 20, 0)
 
     with_command = schedules.get_schedule(schedule["id"], db_path=db, include_command=True)

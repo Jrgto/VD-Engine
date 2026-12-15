@@ -325,6 +325,7 @@ class HistoryEntry:
     error: str | None
     subtitles: tuple[SubtitleChoice, ...] = ()
     tags: tuple[str, ...] = ()
+    embed_tags: bool = False
 
 
 @dataclass(frozen=True, slots=True)

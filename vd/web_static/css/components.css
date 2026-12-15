@@ -276,6 +276,13 @@ button.danger {
   max-height: 220px;
 }
 
+.job-log-message {
+  margin: 0.5rem 0 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
 .log {
   margin: 0;
   padding: 0.8rem;

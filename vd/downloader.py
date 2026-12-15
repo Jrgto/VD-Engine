@@ -631,6 +631,7 @@ def build_history_hook(
             duration=info.get("duration"),
             genre=genre,
             tags=tags,
+            embed_tags=embed_tags,
         )
 
     return hook
@@ -905,6 +906,7 @@ def prompt_download(
             duration=info.get("duration"),
             genre=genre,
             tags=tags,
+            embed_tags=embed_tags,
         )
     if (
         not ok
