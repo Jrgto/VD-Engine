@@ -780,6 +780,7 @@ def download(
                     server=name,
                     genre=genre,
                     tags=tags,
+                    embed_tags=embed_tags,
                 )
                 return 0
 
@@ -827,6 +828,7 @@ def download(
                             server=name,
                             genre=genre,
                             tags=tags,
+                            embed_tags=embed_tags,
                         )
                         return 0
             print("  Esta fuente falló; probando la siguiente...")

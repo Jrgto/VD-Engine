@@ -475,6 +475,7 @@ def test_probe_formats_can_disable_auto_cookies(monkeypatch, tmp_path: Path):
 
 def test_prompt_download_records_history(monkeypatch, tmp_path: Path):
     monkeypatch.setattr(downloader, "fetch_info", lambda url, cookie=None: INFO)
+    monkeypatch.setattr(downloader, "embed_if_supported", lambda *a, **k: True)
     recorded: dict = {}
     monkeypatch.setattr(downloader, "record_download", lambda **kwargs: recorded.update(kwargs))
 
@@ -491,6 +492,7 @@ def test_prompt_download_records_history(monkeypatch, tmp_path: Path):
         ask_cookies=False,
         downloads_dir=tmp_path,
         auto_cookies=False,
+        embed_tags=True,
     )
 
     assert code == 0
@@ -499,6 +501,7 @@ def test_prompt_download_records_history(monkeypatch, tmp_path: Path):
     assert recorded["path"] == tmp_path / "Demo - Canal.mp4"
     assert recorded["kind"] == "video"
     assert recorded["duration"] == 61
+    assert recorded["embed_tags"] is True
 
 
 def test_prompt_download_shortens_long_title(monkeypatch, tmp_path: Path):
@@ -665,6 +668,7 @@ def test_history_hook_records_each_finished_entry(monkeypatch, tmp_path: Path):
     assert recorded[0]["duration"] == 12
     assert recorded[0]["server"] == "segment-server"
     assert recorded[0]["tags"] == ["meme"]
+    assert recorded[0]["embed_tags"] is False
 
 
 @pytest.mark.parametrize("mode", ["all", "single"])

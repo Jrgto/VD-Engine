@@ -199,6 +199,7 @@ def _entry_to_dict(entry: HistoryEntry) -> dict[str, Any]:
         "error": entry.error,
         "subtitles": [subtitle_choice_to_dict(track) for track in entry.subtitles],
         "tags": list(entry.tags),
+        "embed_tags": bool(entry.embed_tags),
     }
 
 
@@ -270,6 +271,7 @@ def record_download(
     duration: float | None = None,
     genre: str | None = None,
     tags: Sequence[str] | None = None,
+    embed_tags: bool = False,
     rating: int | None = None,
     status: str = "done",
     error: str | None = None,
@@ -312,6 +314,7 @@ def record_download(
         error=error,
         subtitles=tracks,
         tags=tuple(normalize_tags(tags)),
+        embed_tags=bool(embed_tags),
     )
     return _repository(db_path, repository).record_download(entry)
 

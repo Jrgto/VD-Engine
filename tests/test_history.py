@@ -43,6 +43,29 @@ def test_record_and_list(tmp_path: Path) -> None:
     assert row["created_at"]
 
 
+def test_record_stores_embed_tags(tmp_path: Path) -> None:
+    db = tmp_path / "historial.db"
+
+    history.record_download(
+        url="https://example.com/con-etiquetas",
+        title="Con etiquetas",
+        tags=["meme"],
+        embed_tags=True,
+        db_path=db,
+    )
+    history.record_download(
+        url="https://example.com/sin-etiquetas",
+        title="Sin etiquetas",
+        db_path=db,
+    )
+
+    rows = history.list_downloads(db_path=db)
+    assert {row["title"]: row["embed_tags"] for row in rows} == {
+        "Con etiquetas": True,
+        "Sin etiquetas": False,
+    }
+
+
 def test_record_stores_subtitle_and_server(tmp_path: Path) -> None:
     db = tmp_path / "historial.db"
 
@@ -701,6 +724,7 @@ def test_migrates_old_database(tmp_path: Path) -> None:
     assert rows[0]["subtitle_auto"] == 0
     assert rows[0]["server"] is None
     assert rows[0]["rating"] is None
+    assert rows[0]["embed_tags"] is False
     assert rows[0]["tags"] == []
 
     # El género ya se puede escribir tras la migración.

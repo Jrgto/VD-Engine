@@ -258,6 +258,7 @@ export function repeatDownload(entry) {
   }
   setDownloadUrl(url);
   $("audio").checked = entry.kind === "audio";
+  $("embed-tags").checked = Boolean(entry.embed_tags);
   if (entry.path) {
     const folder = String(entry.path).replace(/[\\/][^\\/]+$/, "");
     if (folder) $("output").value = folder;

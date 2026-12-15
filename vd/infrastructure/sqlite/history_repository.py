@@ -42,7 +42,8 @@ CREATE TABLE IF NOT EXISTS downloads (
     genre TEXT,
     rating INTEGER,
     status TEXT NOT NULL DEFAULT 'done',
-    error TEXT
+    error TEXT,
+    embed_tags INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_downloads_created ON downloads(created_at DESC);
 CREATE TABLE IF NOT EXISTS tags (
@@ -75,8 +76,8 @@ _INSERT = """
 INSERT INTO downloads (
     created_at, title, site, source_url, path, size_bytes,
     kind, height, subtitle, subtitle_auto, subtitles, server, duration, genre, rating,
-    status, error
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    status, error, embed_tags
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 """
 
 _ORDERS = {
@@ -135,6 +136,8 @@ def _migrate(connection: sqlite3.Connection) -> None:
         connection.execute("ALTER TABLE downloads ADD COLUMN server TEXT")
     if "rating" not in columns:
         connection.execute("ALTER TABLE downloads ADD COLUMN rating INTEGER")
+    if "embed_tags" not in columns:
+        connection.execute("ALTER TABLE downloads ADD COLUMN embed_tags INTEGER NOT NULL DEFAULT 0")
     connection.execute("CREATE INDEX IF NOT EXISTS idx_downloads_genre ON downloads(genre)")
     connection.execute("CREATE INDEX IF NOT EXISTS idx_downloads_rating ON downloads(rating)")
 
@@ -211,6 +214,7 @@ def _subtitles_from_row(row: sqlite3.Row) -> tuple[SubtitleChoice, ...]:
 
 
 def _row_to_entry(row: sqlite3.Row, tags: tuple[str, ...] = ()) -> HistoryEntry:
+    columns = row.keys()
     return HistoryEntry(
         id=int(row["id"]),
         created_at=str(row["created_at"]),
@@ -231,6 +235,7 @@ def _row_to_entry(row: sqlite3.Row, tags: tuple[str, ...] = ()) -> HistoryEntry:
         error=row["error"],
         subtitles=_subtitles_from_row(row),
         tags=tags,
+        embed_tags=bool(row["embed_tags"]) if "embed_tags" in columns else False,
     )
 
 
@@ -347,6 +352,7 @@ class SQLiteHistoryRepository:
             entry.rating,
             entry.status,
             entry.error,
+            int(bool(entry.embed_tags)),
         )
         try:
             with self.session() as connection:

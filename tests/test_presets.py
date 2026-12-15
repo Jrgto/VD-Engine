@@ -13,13 +13,13 @@ def test_save_list_update_and_delete(tmp_path: Path) -> None:
     saved = presets.save_preset(
         name="  1080p con etiquetas  ",
         kind="download",
-        settings={"quality": 1080, "tags": ["demo"]},
+        settings={"quality": 1080, "tags": ["demo"], "embed_tags": True},
         db_path=db,
     )
 
     assert saved is not None
     assert saved["name"] == "1080p con etiquetas"
-    assert saved["settings"] == {"quality": 1080, "tags": ["demo"]}
+    assert saved["settings"] == {"quality": 1080, "tags": ["demo"], "embed_tags": True}
     assert [item["id"] for item in presets.list_presets(kind="download", db_path=db)] == [
         saved["id"]
     ]
