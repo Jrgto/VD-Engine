@@ -160,7 +160,7 @@ def build_parser(settings: Settings | None = None) -> argparse.ArgumentParser:
     cv = sub.add_parser("convert", help="convertir un archivo multimedia")
     cv.add_argument("path", nargs="?", help="ruta del archivo")
     cv.add_argument("-r", "--resolution", type=int, choices=[1080, 720, 480, 360])
-    cv.add_argument("-f", "--format", dest="fmt", choices=["avi", "mkv", "webm", "gif"])
+    cv.add_argument("-f", "--format", dest="fmt", choices=["avi", "mkv", "webm", "gif", "mp4"])
     cv.add_argument("-a", "--audio", choices=["mp3", "ogg", "wav", "m4a"])
     cv.add_argument("--compress", type=int, choices=[23, 28, 33], metavar="CRF")
     cv.add_argument("--trim", nargs=2, type=float, metavar=("INICIO", "FIN"))

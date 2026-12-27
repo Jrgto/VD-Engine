@@ -22,6 +22,7 @@ export const CONVERT_OPTIONS = {
     ["avi", "AVI"],
     ["webm", "WebM"],
     ["gif", "GIF"],
+    ["mp4", "MP4"],
   ],
   audio: [
     ["mp3", "MP3"],

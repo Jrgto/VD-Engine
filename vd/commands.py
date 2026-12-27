@@ -125,7 +125,7 @@ def build_convert_command(options: ConvertOptions) -> list[str]:
             raise ValueError("Resolución no válida.")
         command.extend(["--resolution", str(options.value)])
     elif options.action == "format":
-        if options.value not in {"avi", "mkv", "webm", "gif"}:
+        if options.value not in {"avi", "mkv", "webm", "gif", "mp4"}:
             raise ValueError("Formato no válido.")
         command.extend(["--format", str(options.value)])
     elif options.action == "audio":

@@ -154,6 +154,32 @@ def format_cmd(src: Path, out: Path, fmt: str) -> list[str]:
             "-y",
             str(out),
         ]
+    if fmt == "mp4":
+        return [
+            *_FF,
+            "-i",
+            str(src),
+            "-map",
+            "0:v:0",
+            "-map",
+            "0:a:0?",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "medium",
+            "-crf",
+            "21",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            "-movflags",
+            "+faststart",
+            "-y",
+            str(out),
+        ]
     raise ValueError(f"Formato no soportado: {fmt}")
 
 
@@ -498,7 +524,7 @@ def estimate_output(
             size=_estimated_size(video_bitrate + audio_bitrate, duration),
         )
     elif action == "format":
-        if value not in {"avi", "mkv", "webm", "gif"}:
+        if value not in {"avi", "mkv", "webm", "gif", "mp4"}:
             raise ValueError("Formato no valido.")
         if value == "mkv":
             result.update(
@@ -533,6 +559,18 @@ def estimate_output(
                 resolution=f"{width}x{height}" if width and height else None,
                 video="VP9 · CRF 32",
                 audio="Opus 128 kb/s" if has_audio else "Sin audio",
+                size=_estimated_size(video_bitrate + audio_bitrate, duration),
+            )
+        elif value == "mp4":
+            video_bitrate = _estimated_video_bitrate(width, height, fps, _VIDEO_BPP["h264"])
+            audio_bitrate = 192_000 if has_audio else 0
+            result.update(
+                container=".mp4",
+                width=width or None,
+                height=height or None,
+                resolution=f"{width}x{height}" if width and height else None,
+                video="H.264 · CRF 21",
+                audio="AAC 192 kb/s" if has_audio else "Sin audio",
                 size=_estimated_size(video_bitrate + audio_bitrate, duration),
             )
         else:
@@ -744,7 +782,7 @@ def trim(
 def _show_menu() -> None:
     print("\n=== OPCIONES DE CONVERSIÓN ===")
     print("1 - Cambiar resolución (1080p, 720p, 480p, 360p)")
-    print("2 - Cambiar formato (avi, mkv, webm, gif)")
+    print("2 - Cambiar formato (avi, mkv, webm, gif, mp4)")
     print("3 - Solo audio (mp3, ogg, wav, m4a)")
     print("4 - Comprimir (reducir tamaño manteniendo calidad)")
     print("5 - Recortar (cortar una sección del video)")
@@ -1007,7 +1045,7 @@ def _menu_resolution(path: Path, data: dict) -> None:
 
 def _menu_format(path: Path) -> None:
     print("\nFormato objetivo:")
-    formats = ("avi", "mkv", "webm", "gif")
+    formats = ("avi", "mkv", "webm", "gif", "mp4")
     for index, fmt in enumerate(formats, start=1):
         print(f"{index} - {fmt.upper()}")
     choice = _ask("Seleccione: ")

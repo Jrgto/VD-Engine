@@ -38,6 +38,11 @@ def test_format_commands():
     webm = converter.format_cmd(Path("in.mp4"), Path("out.webm"), "webm")
     assert "libvpx-vp9" in webm and "libopus" in webm
 
+    mp4 = converter.format_cmd(Path("in.mkv"), Path("out.mp4"), "mp4")
+    assert mp4[mp4.index("-c:v") + 1] == "libx264"
+    assert mp4[mp4.index("-c:a") + 1] == "aac"
+    assert "+faststart" in mp4
+
     with pytest.raises(ValueError):
         converter.format_cmd(Path("in.mp4"), Path("out.ts"), "ts")
 
@@ -293,6 +298,20 @@ def test_change_format_mkv_copy(tmp_path: Path):
 
     output = converter.change_format(source, "mkv")
     assert output.suffix == ".mkv" and output.stat().st_size > 0
+
+
+@requires_ffmpeg
+def test_change_format_mp4_transcodes(tmp_path: Path):
+    source = tmp_path / "clip.mkv"
+    _make_clip(source, "320x240")
+
+    output = converter.change_format(source, "mp4")
+    data = probe(output)
+
+    assert output.suffix == ".mp4" and output.stat().st_size > 0
+    assert data["has_video"] and data["has_audio"]
+    assert data["video_codec"] == "h264"
+    assert data["audio_codec"] == "aac"
 
 
 INFO = {
@@ -927,6 +946,16 @@ def test_estimate_output_format_avi_and_webm():
     assert webm["container"] == ".webm"
     assert webm["video"] == "VP9 · CRF 32"
     assert webm["size"]
+
+
+def test_estimate_output_format_mp4():
+    estimate = converter.estimate_output(PREVIEW_INFO, action="format", value="mp4", suffix=".mkv")
+
+    assert estimate["container"] == ".mp4"
+    assert estimate["video"] == "H.264 · CRF 21"
+    assert estimate["audio"] == "AAC 192 kb/s"
+    assert estimate["size"] and estimate["size_label"]
+    assert estimate["metadata_mode"] == "xtra"
 
 
 def test_estimate_output_without_audio_or_video():

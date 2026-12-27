@@ -905,6 +905,7 @@ def test_static_assets_are_served() -> None:
     state_module = client.get("/static/js/state.js")
     assert state_module.status_code == 200
     assert "CONVERT_OPTIONS" in state_module.text
+    assert '["mp4", "MP4"]' in state_module.text
 
     utils = client.get("/static/js/utils.js")
     assert utils.status_code == 200
@@ -2219,6 +2220,10 @@ def test_build_convert_command_actions(tmp_path: Path) -> None:
             ["--format", "mkv"],
         ),
         (
+            web_models.ConvertRequest(path=str(media), action="format", value="mp4"),
+            ["--format", "mp4"],
+        ),
+        (
             web_models.ConvertRequest(path=str(media), action="audio", value="mp3"),
             ["--audio", "mp3"],
         ),
@@ -2246,6 +2251,10 @@ def test_build_convert_command_actions(tmp_path: Path) -> None:
         (
             web_models.ConvertRequest(path="video.mp4", action="resolution", value="9000"),
             "Resolución no válida.",
+        ),
+        (
+            web_models.ConvertRequest(path="video.mp4", action="format", value="exe"),
+            "Formato no válido.",
         ),
         (
             web_models.ConvertRequest(path="video.mp4", action="audio", value="flac"),
