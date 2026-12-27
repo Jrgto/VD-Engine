@@ -1,5 +1,27 @@
 # Changelog
 
+## [3.1.1] - 2026-12-27
+
+### Corregido
+
+- Los proveedores HLS (`wrapped-hls` y `jpeg-hls`) ahora emiten
+  `Archivo guardado: <ruta>` al completar la descarga, de modo que
+  `result_path` se registra y "Trabajos recientes" muestra "Abrir archivo"
+  y "Abrir carpeta" también para esas descargas. Cubre las dos rutas de
+  éxito: descarga directa por HTTP y fuente recuperada vía navegador.
+- El formato MP4 ya está disponible en la pestaña Convertir de la interfaz
+  web y en la CLI (`-f mp4`), en paridad con lo que ffmpeg ya soportaba.
+  Se recodifica a H.264/AAC con `-movflags +faststart`, con estimación de
+  tamaño coherente. Afecta a la whitelist de formatos en `converter.py`,
+  `commands.py` y `cli.py`, al menú interactivo y al selector del frontend
+  (`vd/web_static/js/state.js`, constante `CONVERT_OPTIONS.format`).
+
+### Mantenimiento
+
+- Dependencias actualizadas vía Dependabot: `playwright>=1.65.3`,
+  `ruff>=0.17.7`, `mypy>=2.4.1`, `pre-commit>=4.7.0` y `bandit>=1.9.4`.
+- `requirements.lock` regenerado para Playwright 1.66.0.
+
 ## [3.1.0] - 2026-12-14
 
 ### Añadido
