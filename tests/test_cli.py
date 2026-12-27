@@ -367,6 +367,14 @@ def test_main_convert_dispatches_all_options(monkeypatch):
     assert captured["show_info"] is True
 
 
+def test_parser_convert_accepts_mp4_format():
+    parser = cli.build_parser()
+
+    args = parser.parse_args(["convert", "video.mkv", "-f", "mp4"])
+
+    assert args.fmt == "mp4"
+
+
 def test_parser_convert_output_and_name():
     parser = cli.build_parser()
 
